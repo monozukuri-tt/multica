@@ -520,6 +520,10 @@ cleared_environment_configs AS (
 ),
 -- task_context_receipt has no FK; the issue's tasks go by the legacy cascade,
 -- so their receipts are swept here by the issue_id copied onto each row.
+cleared_task_worktree_diffs AS (
+    DELETE FROM task_worktree_diff
+    WHERE workspace_id = $2 AND issue_id IN (SELECT target.id FROM target)
+),
 cleared_task_context_receipts AS (
     DELETE FROM task_context_receipt WHERE issue_id IN (SELECT target.id FROM target)
 ),

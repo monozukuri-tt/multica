@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SwimLaneView } from "./swimlane-view";
 import { IssueContextMenuProvider } from "../actions";
@@ -31,10 +31,13 @@ const mockListChildrenByParents = vi.hoisted(() =>
 const mockGetAgentTaskSnapshot = vi.hoisted(() =>
   vi.fn().mockResolvedValue([]),
 );
+const mockListIssueChangedFileCounts = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 vi.mock("@multica/core/api", () => ({
   api: {
     listChildrenByParents: mockListChildrenByParents,
     getAgentTaskSnapshot: mockGetAgentTaskSnapshot,
+    listMembers: async () => [],
+    listIssueChangedFileCounts: mockListIssueChangedFileCounts,
   },
   getApi: () => ({
     listChildrenByParents: mockListChildrenByParents,
@@ -390,6 +393,7 @@ describe("SwimLaneView", () => {
     mockViewState.agentRunningFilter = false;
     mockListChildrenByParents.mockResolvedValue({ issues: [] });
     mockGetAgentTaskSnapshot.mockResolvedValue([]);
+    mockListIssueChangedFileCounts.mockResolvedValue({});
   });
 
   it("renders status columns as headers", () => {
@@ -766,6 +770,39 @@ describe("SwimLaneView", () => {
       screen.getByRole("link", { name: "Open parent issue" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Child Issue 1")).toBeInTheDocument();
+  });
+
+  it("batches counts for a lane header that is not present among the loaded cards", async () => {
+    const [parent, child] = mockIssues;
+    const descriptors: IssueTableGroupDescriptor[] = [{
+      key: "parent:parent-1",
+      value: { kind: "parent", parent_id: parent!.id, parent: parent!, value_state: "value" },
+      count: 1,
+      secondary_groups: [{
+        key: "compound:cGFyZW50OnBhcmVudC0x:status:in_progress",
+        value: { kind: "status", status: "in_progress" },
+        count: 1,
+      }],
+    }];
+    mockListIssueChangedFileCounts.mockResolvedValueOnce({
+      [parent!.id]: { count: 6, incomplete: true },
+      [child!.id]: { count: 0, incomplete: false },
+    });
+
+    renderWithI18n(
+      <SwimLaneView
+        issues={[child!]}
+        visibleStatuses={["in_progress"]}
+        groupBranches={makeServerBranches(descriptors, [child!])}
+        onMoveIssue={vi.fn()}
+      />,
+    );
+
+    const heading = screen.getByText(parent!.title).closest("button")!;
+    expect(await within(heading).findByRole("img", { name: "Changed files · ≥6" })).toBeVisible();
+    const card = screen.getByText(child!.title).closest("a")!;
+    expect(within(card).getByRole("img", { name: "Changed files · 0" })).toBeVisible();
+    expect(mockListIssueChangedFileCounts).toHaveBeenCalledExactlyOnceWith([child!.id, parent!.id], expect.any(AbortSignal));
   });
 
   it("does not call onMoveIssue when a card is dragged out of 'Other parents'", () => {

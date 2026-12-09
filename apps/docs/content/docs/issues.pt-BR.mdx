@@ -129,6 +129,14 @@ Uma tarefa é o registro persistente de uma unidade de trabalho; uma [execução
 
 Duas ou mais execuções consecutivas de nível superior concluídas sem comentário (e sem saída em `result.comment`) são recolhidas em uma única linha na linha do tempo da tarefa, junto com a atividade de agente ou sistema entre elas. Clique na linha recolhida para expandir os cartões de execução no local; links diretos ou o indicador de execução no cabeçalho que apontam para uma execução recolhida também a expandem automaticamente. Uma execução silenciosa isolada, execuções com falha, canceladas ou ativas, execuções dentro de threads de comentários, comentários e atividades de membros permanecem visíveis e encerram o recolhimento.
 
+## Arquivos alterados [#changed-files]
+
+Quadro, Lista, Tabela e Raias mostram quantos arquivos foram alterados nas worktrees capturadas de cada tarefa. O símbolo ≥ indica uma captura incompleta. Sem uma worktree capturada, a tarefa fica sem contagem.
+
+No painel lateral do quadro ou na página da tarefa, selecione **Arquivos alterados** para revisar mudanças Git nas worktrees das execuções. A comparação inclui commits após a base do checkout, edições preparadas e não preparadas e arquivos novos que o Git não ignora. Selecione um arquivo para ver as linhas adicionadas e removidas.
+
+Tarefas pai incluem mudanças das subtarefas visíveis. Cada arquivo aparece uma vez por repositório e caminho. Escolha a origem para ver o diff daquela worktree. Quando o runtime está offline, o Multica mostra a última captura recebida. Execuções antigas podem não ter captura.
+
 ## Entregáveis
 
 Arquivos enviados por membros e agentes em comentários são reunidos na seção **Entregáveis** da barra lateral da tarefa. Ela lista as 3 imagens mais recentes e 4 outros arquivos; **Ver todos** abre todos os entregáveis agrupados pelo comentário que os enviou, com filtros para imagens, documentos, vídeos e outros arquivos. Pressionar `G` no visualizador de arquivos abre a mesma página. Anexos na descrição da tarefa são entradas de contexto, portanto não entram nessa conta.

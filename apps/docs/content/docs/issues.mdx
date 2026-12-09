@@ -129,6 +129,14 @@ An issue is the persistent record of a piece of work; a [run](/tasks) is one con
 
 Two or more consecutive completed top-level runs that leave no comment (and no `result.comment` output) fold into one line in the issue timeline, along with any agent or system activity between them. Click the folded line to expand the run cards in place, or follow a deep link or the header's run chip to open it automatically. Single quiet runs, failed or cancelled runs, active runs, runs inside comment threads, comments, and member activity stay visible and end the fold.
 
+## Changed files [#changed-files]
+
+Board, List, Table, and Swimlane show the number of changed files in worktree captures for each issue. A count prefixed with ≥ means the capture is incomplete. An issue with no captured worktree has no count.
+
+In the board’s side panel or the full issue page, select **Changed files** to review Git changes from its task worktrees. The comparison includes commits after the checkout base, staged and unstaged edits, and new files that Git does not ignore. Select a file to see added and removed lines.
+
+Parent issues include changes from visible sub-issues. A file appears once per repository and path. Pick its source to see that worktree’s diff. When the runtime is offline, Multica shows the latest capture it received. Older runs may have no capture.
+
 ## Deliverables
 
 Files that members and agents upload in comments are collected in the **Deliverables** section of the issue sidebar. It lists the latest 3 images and 4 other files; **View all** opens every deliverable grouped by the comment that posted it, with filters for images, documents, videos, and other files. `G` in the file viewer opens the same page. Attachments on the issue description are inputs, so they do not count.

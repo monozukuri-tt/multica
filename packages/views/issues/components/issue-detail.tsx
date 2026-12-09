@@ -131,6 +131,7 @@ import { collectThreadParticipants, collectThreadReplies, deriveThreadResolution
 import { IssueAgentHeaderChip } from "./issue-agent-header-chip";
 import { IssuePresenceHeaderChip } from "./issue-presence-header-chip";
 import { ExecutionLogSection } from "./execution-log-section";
+import { IssueChangedFilesButton } from "./issue-changed-files";
 import { WakeupsSection } from "./wakeups-section";
 import { QuickActionsSection } from "./quick-actions-section";
 import { PluginPanelSection } from "../../plugins";
@@ -4196,6 +4197,12 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             </div>
           )}
 
+          {isPeek && !guest && (
+            <div className="mt-2">
+              <IssueChangedFilesButton key={id} wsId={wsId} issueId={id} identifier={issue.identifier} />
+            </div>
+          )}
+
           {issue.source_context && (
             <SourceContextBadge
               context={issue.source_context}
@@ -4314,6 +4321,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 onToggle={handleToggleIssueReaction}
                 getActorName={getActorName}
               />
+              {!isPeek && !guest && (
+                <IssueChangedFilesButton key={id} wsId={wsId} issueId={id} identifier={issue.identifier} />
+              )}
               {!guest && (
                 <FileUploadButton
                   size="sm"

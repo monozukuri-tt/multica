@@ -875,6 +875,7 @@ type WorktreeParams struct {
 
 // WorktreeResult describes a successfully created worktree.
 type WorktreeResult struct {
+	BaseCommit string `json:"-"`           // comparison point for the issue diff
 	Path       string `json:"path"`        // absolute path to the worktree
 	BranchName string `json:"branch_name"` // branch checked out; empty for a kept checkout on a detached HEAD
 	// Kept is set when an existing checkout was left exactly as it was — not
@@ -1055,6 +1056,7 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 			return nil, context.Cause(ctx)
 		}
 
+		result.BaseCommit = checkoutDiffBase(ctx, result, baseRef, barePath)
 		result.FetchError = fetchErr
 		c.logCheckoutReady("repo checkout: isolated checkout ready", params.RepoURL, baseRef, result)
 		return result, nil
@@ -1086,6 +1088,7 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 			return nil, context.Cause(ctx)
 		}
 
+		result.BaseCommit = checkoutDiffBase(ctx, result, baseRef, barePath)
 		result.FetchError = fetchErr
 		c.logCheckoutReady("repo checkout: existing worktree updated", params.RepoURL, baseRef, result)
 		return result, nil
@@ -1123,10 +1126,29 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 	)
 
 	return &WorktreeResult{
+		BaseCommit: checkoutDiffBase(ctx, &WorktreeResult{Path: worktreePath}, baseRef, barePath),
 		Path:       worktreePath,
 		BranchName: actualBranch,
 		FetchError: fetchErr,
 	}, nil
+}
+
+// A new branch was made at the selected ref. For a kept checkout compare
+// against its common ancestor with the selected ref so remote changes that
+// never entered this checkout do not show up as local deletions.
+func checkoutDiffBase(ctx context.Context, result *WorktreeResult, baseRef, barePath string) string {
+	base, err := resolveCommitContext(ctx, barePath, baseRef)
+	if err != nil {
+		return ""
+	}
+	if result.Kept == "" {
+		return base
+	}
+	out, err := runGitOutputContext(ctx, "-C", result.Path, "merge-base", base, "HEAD")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // logCheckoutReady logs how CreateWorktree left an existing or isolated

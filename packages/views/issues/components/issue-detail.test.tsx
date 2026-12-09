@@ -350,6 +350,7 @@ const mockApiObj = vi.hoisted(() => ({
   rerunIssue: vi.fn(),
   listTaskMessages: vi.fn().mockResolvedValue([]),
   listChildIssues: vi.fn().mockResolvedValue({ issues: [] }),
+  listIssueChangedFiles: vi.fn().mockResolvedValue({ available: false, incomplete: false, files: [] }),
   getChildIssueProgress: vi.fn().mockResolvedValue({ progress: [] }),
   getAgentTaskSnapshot: vi.fn().mockResolvedValue([]),
   // The sub-issues header chip reads this narrowed to the parent issue.
@@ -1544,6 +1545,15 @@ describe("IssueDetail (shared)", () => {
     expect(screen.getByRole("button", { name: "Close preview" })).toBeInTheDocument();
     // The header leaf names the issue by identifier only — the title is right below.
     expect(screen.getByRole("link", { name: mockIssue.identifier })).toBeInTheDocument();
+  });
+
+  it("opens the changed files dialog from the peek without leaving the issue", async () => {
+    renderPeek();
+    fireEvent.click(await screen.findByRole("button", { name: "Changed files" }));
+    const dialog = await screen.findByRole("dialog", { name: "Changed files" });
+    expect(dialog).toHaveTextContent(mockIssue.identifier);
+    expect(await screen.findByText("No worktree captures yet.")).toBeVisible();
+    expect(mockApiObj.listIssueChangedFiles).toHaveBeenCalledWith("issue-1");
   });
 
   it("reveals the header's clipped identifier and title on hover", async () => {

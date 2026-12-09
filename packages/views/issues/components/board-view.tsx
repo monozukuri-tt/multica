@@ -27,6 +27,8 @@ import { useViewStore } from "@multica/core/issues/stores/view-store-context";
 import { propertyIdFromViewKey } from "@multica/core/issues/stores/view-store";
 import { propertyListOptions, useSetIssueProperty, useUnsetIssueProperty } from "@multica/core/properties";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useIssueChangedFileCounts } from "../hooks/use-issue-changed-file-counts";
+import type { IssueChangedFileCounts } from "@multica/core/issues/changed-files-schema";
 import type { IssueGrouping, StaticSortField } from "@multica/core/issues/stores/view-store";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { BoardColumn, BOARD_CARD_WIDTH, type BoardColumnGroup } from "./board-column";
@@ -287,6 +289,7 @@ function BoardViewImpl({
   const storeGrouping = useViewStore((s) => s.grouping);
   const sortBy = useViewStore((s) => s.sortBy);
   const boardWsId = useWorkspaceId();
+  const changedFileCounts = useIssueChangedFileCounts(boardWsId, issues);
   const catalog = useIssueStatuses(boardWsId);
   const labelOf = useStatusLabel(boardWsId);
   const { data: workspaceProperties = [] } = useQuery(propertyListOptions(boardWsId));
@@ -892,6 +895,7 @@ function BoardViewImpl({
                 issueIds={columns[group.id] ?? EMPTY_IDS}
                 issueMap={issueMapRef.current}
                 childProgressMap={childProgressMap}
+                changedFileCounts={changedFileCounts}
                 projectMap={projectMap}
                 page={statusPagination?.[group.status]}
                 projectId={projectId}
@@ -906,6 +910,7 @@ function BoardViewImpl({
                   issueIds={columns[group.id] ?? EMPTY_IDS}
                   issueMap={issueMapRef.current}
                   childProgressMap={childProgressMap}
+                  changedFileCounts={changedFileCounts}
                   projectMap={projectMap}
                   page={groupPagination[group.id]!}
                   projectId={projectId}
@@ -919,6 +924,7 @@ function BoardViewImpl({
                   issueIds={columns[group.id] ?? EMPTY_IDS}
                   issueMap={issueMapRef.current}
                   childProgressMap={childProgressMap}
+                  changedFileCounts={changedFileCounts}
                   projectMap={projectMap}
                   projectId={projectId}
                   onCreateIssue={onCreateIssue}
@@ -945,6 +951,7 @@ function BoardViewImpl({
             <BoardCardContent
               issue={activeIssue}
               childProgress={childProgressMap.get(activeIssue.id)}
+              changedFileCount={changedFileCounts?.[activeIssue.id]}
               project={
                 activeIssue.project_id
                   ? projectMap?.get(activeIssue.project_id)
@@ -984,6 +991,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
   issueIds,
   issueMap,
   childProgressMap,
+  changedFileCounts,
   projectMap,
   page,
   projectId,
@@ -994,6 +1002,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
   issueIds: string[];
   issueMap: Map<string, Issue>;
   childProgressMap?: Map<string, ChildProgress>;
+  changedFileCounts?: IssueChangedFileCounts;
   projectMap?: Map<string, Project>;
   page?: IssueStatusPageState | IssueGroupPageState;
   projectId?: string;
@@ -1016,6 +1025,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
       issueIds={issueIds}
       issueMap={issueMap}
       childProgressMap={childProgressMap}
+      changedFileCounts={changedFileCounts}
       projectMap={projectMap}
       totalCount={page?.total ?? group.totalCount}
       projectId={projectId}

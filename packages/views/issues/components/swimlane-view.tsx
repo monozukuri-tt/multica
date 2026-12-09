@@ -41,6 +41,9 @@ import { getMoveAnchors, insertIdByPosition, IssueCardPointerSensor } from "../u
 import type { SwimlaneGrouping } from "@multica/core/issues/stores/view-store";
 import { useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
 import { useWorkspaceId } from "@multica/core/hooks";
+import type { IssueChangedFileCounts } from "@multica/core/issues/changed-files-schema";
+import { useIssueChangedFileCounts } from "../hooks/use-issue-changed-file-counts";
+import { IssueChangedFileBadge } from "./issue-changed-file-badge";
 import type { IssueStatusCatalog } from "@multica/core/issue-statuses";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useActorName } from "@multica/core/workspace/hooks";
@@ -867,6 +870,7 @@ function SwimLaneViewImpl({
         .map((g) => g.parentIssue!.id),
     );
   }, [laneGroups, swimlaneGrouping]);
+  const changedFileCounts = useIssueChangedFileCounts(wsId, mergedIssues, headerIssueIds);
 
   // Map of issue id → owning lane key. Used by orphan detection for parent
   // grouping (a child whose canonical parent isn't a lane header here lands
@@ -1471,6 +1475,7 @@ function SwimLaneViewImpl({
         sortedStatuses={sortedStatuses}
         issueMap={issueMapRef.current}
         childProgressMap={childProgressMap}
+        changedFileCounts={changedFileCounts}
         projectMap={projectMap}
         gridStyle={gridStyle}
         paths={paths}
@@ -1627,6 +1632,7 @@ function SwimLaneViewImpl({
             <BoardCardContent
               issue={activeIssue}
               childProgress={childProgressMap.get(activeIssue.id)}
+              changedFileCount={changedFileCounts?.[activeIssue.id]}
               project={
                 activeIssue.project_id
                   ? projectMap?.get(activeIssue.project_id)
@@ -1663,6 +1669,7 @@ function DraggableSwimLane({
   sortedStatuses,
   issueMap,
   childProgressMap,
+  changedFileCounts,
   projectMap,
   gridStyle,
   paths,
@@ -1679,6 +1686,7 @@ function DraggableSwimLane({
   sortedStatuses: IssueStatus[];
   issueMap: Map<string, Issue>;
   childProgressMap: Map<string, ChildProgress>;
+  changedFileCounts?: IssueChangedFileCounts;
   projectMap?: Map<string, Project>;
   gridStyle: React.CSSProperties;
   paths: ReturnType<typeof useWorkspacePaths>;
@@ -1707,6 +1715,7 @@ function DraggableSwimLane({
         : (localCells[lane.key]?.[status]?.length ?? 0))
     );
   }, 0);
+  const parentChangedFileCount = lane.parentIssue && changedFileCounts?.[lane.parentIssue.id];
 
   return (
     <div ref={setNodeRef} style={style} className={`flex flex-col transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${isDragging ? "opacity-50" : ""}`}>
@@ -1757,6 +1766,7 @@ function DraggableSwimLane({
               {lane.identifier}
             </span>
           )}
+          {parentChangedFileCount && <IssueChangedFileBadge count={parentChangedFileCount} />}
           <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
             {laneTotal}
           </span>
@@ -1789,6 +1799,7 @@ function DraggableSwimLane({
                 issueIds={issueIds}
                 issueMap={issueMap}
                 childProgressMap={childProgressMap}
+                changedFileCounts={changedFileCounts}
                 projectMap={projectMap}
                 status={status}
                 statusCatalog={statusCatalog}
@@ -1815,6 +1826,7 @@ function SwimLaneCell({
   issueIds,
   issueMap,
   childProgressMap,
+  changedFileCounts,
   projectMap,
   status,
   lane,
@@ -1828,6 +1840,7 @@ function SwimLaneCell({
   issueIds: string[];
   issueMap: Map<string, Issue>;
   childProgressMap: Map<string, ChildProgress>;
+  changedFileCounts?: IssueChangedFileCounts;
   projectMap?: Map<string, Project>;
   status: IssueStatus;
   lane: LaneGroup;
@@ -1891,6 +1904,7 @@ function SwimLaneCell({
               key={issue.id}
               issue={issue}
               childProgress={childProgressMap.get(issue.id)}
+              changedFileCount={changedFileCounts?.[issue.id]}
               project={
                 issue.project_id ? projectMap?.get(issue.project_id) : undefined
               }

@@ -76,6 +76,9 @@ import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { cn } from "@multica/ui/lib/utils";
 import { ApiError } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
+import type { IssueChangedFileCount, IssueChangedFileCounts } from "@multica/core/issues/changed-files-schema";
+import { useIssueChangedFileCounts } from "../hooks/use-issue-changed-file-counts";
+import { IssueChangedFileBadge } from "./issue-changed-file-badge";
 import { isImeComposing } from "@multica/core/utils";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useModalStore } from "@multica/core/modals";
@@ -657,6 +660,7 @@ export function TableIssueSearch({
 
 export function InlineTitle({
   row,
+  changedFileCount,
   editing,
   onEditingChange,
   onUpdate,
@@ -668,6 +672,7 @@ export function InlineTitle({
   createSubIssueLabel,
 }: {
   row: Extract<IssueTableDisplayRow, { kind: "issue" }>;
+  changedFileCount?: IssueChangedFileCount;
   /** Rename state is owned by the table (one editor at a time) so it also
    *  survives cell remounts and drives the structure freeze. */
   editing: boolean;
@@ -758,6 +763,7 @@ export function InlineTitle({
       <span className="min-w-16 shrink-0 text-caption text-muted-foreground">
         {row.issue.identifier}
       </span>
+      {changedFileCount && <IssueChangedFileBadge count={changedFileCount} />}
       <IssueAgentActivityIndicator issueId={row.issue.id} />
       {editing ? (
         <Input
@@ -989,6 +995,7 @@ function propertyDisplayValue(
  */
 type TableViewMeta = {
   childProgressMap: Map<string, ChildProgress>;
+  changedFileCounts?: IssueChangedFileCounts;
   propertyById: Map<string, IssueProperty>;
   properties: IssueProperty[];
   visibleIssueIds: string[];
@@ -1197,6 +1204,7 @@ function IssueTableBodyCell({
       return (
         <InlineTitle
           row={issueRow}
+          changedFileCount={meta.changedFileCounts?.[issue.id]}
           editing={editorOpen}
           onEditingChange={setEditorOpen}
           onUpdate={onUpdate}
@@ -2085,6 +2093,7 @@ export function TableView({
     }
     return [...byId.values()];
   }, [serverBranchData]);
+  const changedFileCounts = useIssueChangedFileCounts(wsId, authoritativeLoadedIssues);
   const [loadedIssueState, setLoadedIssueState] = useState<LoadedIssueState>({
     membershipIdentity: tableMembershipIdentity,
     issues: new Map(),
@@ -2268,6 +2277,7 @@ export function TableView({
   // the column defs' component identities below.
   const viewMeta: TableViewMeta = {
     childProgressMap,
+    changedFileCounts,
     propertyById,
     properties,
     visibleIssueIds,

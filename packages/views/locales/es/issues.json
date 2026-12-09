@@ -6,6 +6,25 @@
     "link_other_instance": "La aplicación de escritorio está conectada a otra instancia de Multica.",
     "link_workspace_unavailable": "Este espacio de trabajo no está disponible en la aplicación de escritorio."
   },
+  "changed_files": {
+    "title": "Archivos modificados",
+    "scope": "Cambios de los árboles de trabajo de {{issue}} y sus subtareas.",
+    "source": "Origen",
+    "loading": "Cargando...",
+    "empty": "No hay cambios en los árboles de trabajo registrados.",
+    "unavailable": "Aún no hay capturas de árboles de trabajo.",
+    "incomplete": "Es posible que falten algunos cambios.",
+    "last_capture": "Última captura del entorno de ejecución.",
+    "patch_unavailable": "No hay una comparación línea por línea para este archivo.",
+    "added": "Añadido",
+    "copied": "Copiado",
+    "deleted": "Eliminado",
+    "modified": "Modificado",
+    "renamed": "Renombrado",
+    "type_changed": "Tipo cambiado",
+    "unmerged": "En conflicto",
+    "changed": "Cambiado"
+  },
   "inline_run": {
     "label": "Ejecución de {{name}}",
     "stop": "Detener",

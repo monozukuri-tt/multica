@@ -451,6 +451,10 @@ cleared_environment_commands AS (
 cleared_environment_configs AS (
     DELETE FROM issue_environment_config WHERE issue_id IN (SELECT target.id FROM target)
 ),
+cleared_task_worktree_diffs AS (
+    DELETE FROM task_worktree_diff
+    WHERE workspace_id = $2 AND issue_id IN (SELECT target.id FROM target)
+),
 cleared_task_context_receipts AS (
     DELETE FROM task_context_receipt WHERE issue_id IN (SELECT target.id FROM target)
 ),
