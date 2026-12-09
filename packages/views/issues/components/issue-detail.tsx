@@ -3865,6 +3865,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   ) : null;
 
   const showHeaderIssueActions = !guest && (!inbox || inbox.barHidden) && !isPeek && !isMobile && !sidebarOpen;
+  const changedFilesAction = !guest && (
+    <IssueChangedFilesButton key={id} wsId={wsId} issueId={id} identifier={issue.identifier} />
+  );
 
   const detailContent = (
     <CurrentIssueRenderContextProvider value={currentIssueRenderContext}>
@@ -3982,6 +3985,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 </IconButton>
               }
             />}
+            {!guest && !isPeek && !sidebarOpen && (
+              <IssueChangedFilesButton key={id} wsId={wsId} issueId={id} identifier={issue.identifier} compact />
+            )}
             {isPeek ? (
               trailingActions
             ) : (
@@ -4197,10 +4203,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             </div>
           )}
 
-          {isPeek && !guest && (
-            <div className="mt-2">
-              <IssueChangedFilesButton key={id} wsId={wsId} issueId={id} identifier={issue.identifier} />
-            </div>
+          {isPeek && changedFilesAction && (
+            <div className="mt-2">{changedFilesAction}</div>
           )}
 
           {issue.source_context && (
@@ -4321,9 +4325,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 onToggle={handleToggleIssueReaction}
                 getActorName={getActorName}
               />
-              {!isPeek && !guest && (
-                <IssueChangedFilesButton key={id} wsId={wsId} issueId={id} identifier={issue.identifier} />
-              )}
               {!guest && (
                 <FileUploadButton
                   size="sm"
@@ -4823,6 +4824,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             className="w-[320px] overflow-y-auto [scrollbar-gutter:stable] px-2 py-4"
             onKeyDown={letSidebarSettingsDragKeysThrough}
           >
+            {changedFilesAction && (
+              <div className="sticky top-0 z-10 bg-surface-raised">{changedFilesAction}</div>
+            )}
             {sidebarContent}
           </SheetContent>
         </Sheet>
@@ -4852,6 +4856,15 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             needs a narrow gutter. pt-2.5 centres the first 28px section
             header on the 48px page header beside it. */}
         <AnimatedRightSidebar open={desktopSidebarVisualOpen} motionEnabled={desktopSidebarMotionEnabled} contentClassName="px-2 pt-2.5 pb-4">
+          {changedFilesAction && (
+            <div
+              inert={!desktopSidebarOpen}
+              aria-hidden={!desktopSidebarOpen}
+              className="sticky top-0 z-10 mb-1 bg-background"
+            >
+              {changedFilesAction}
+            </div>
+          )}
           {sidebarContent}
         </AnimatedRightSidebar>
       </ResizablePanel>

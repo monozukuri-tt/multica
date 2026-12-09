@@ -1409,6 +1409,23 @@ describe("IssueDetail (shared)", () => {
     expect(screen.getByRole("button", { name: "Add property" })).toBeInTheDocument();
   });
 
+  it("moves the changed files entry point to the page header when the right sidebar closes", async () => {
+    renderIssueDetail();
+    const changedFiles = { name: enIssues.changed_files.title };
+    const sidebarAction = await screen.findByRole("button", changedFiles);
+    expect(sidebarAction.closest("[data-right-sidebar-panel]")).not.toBeNull();
+    expect(screen.getAllByRole("button", changedFiles)).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: enIssues.detail.sidebar_tooltip }));
+    const headerAction = screen.getByRole("button", changedFiles);
+    expect(headerAction.closest("header")).not.toBeNull();
+    expect(sidebarAction.closest("[inert]")).not.toBeNull();
+
+    fireEvent.click(headerAction);
+    const dialog = await screen.findByRole("dialog", changedFiles);
+    expect(dialog).toHaveTextContent(mockIssue.identifier);
+  });
+
   it("hides every optional property row when none are set", async () => {
     // Override the default fixture: nothing optional set.
     mockApiObj.getIssue.mockResolvedValue({
@@ -1477,6 +1494,7 @@ describe("IssueDetail (shared)", () => {
 
     expect(screen.queryByTestId("panel-group")).not.toBeInTheDocument();
     expect(screen.queryByText("Properties")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: enIssues.changed_files.title }).closest("header")).not.toBeNull();
   });
 
   // The peek's close button lives in the host's trailing controls, so every

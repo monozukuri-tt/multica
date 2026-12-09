@@ -9,6 +9,7 @@ import type {
 } from "@multica/core/issues/changed-files-schema";
 import { issueChangedFilePatchOptions, issueChangedFilesOptions } from "@multica/core/issues/queries";
 import { Button } from "@multica/ui/components/ui/button";
+import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@multica/ui/components/ui/dialog";
 import { FileCode } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
@@ -19,12 +20,14 @@ import { useT } from "../../i18n";
 const fileKey = (file: IssueChangedFile) => JSON.stringify([file.repository_id, file.path]);
 const sourceKey = (source: IssueChangedFileSource) => JSON.stringify([source.task_id, source.worktree_id]);
 
-export function IssueChangedFilesButton({ wsId, issueId, identifier }: {
+export function IssueChangedFilesButton({ wsId, issueId, identifier, compact = false }: {
   wsId: string;
   issueId: string;
   identifier: string;
+  compact?: boolean;
 }) {
   const { t } = useT("issues");
+  const label = t(($) => $.changed_files.title);
   const [started, setStarted] = useState(false);
   const [selectedFile, setSelectedFile] = useState<string>();
   const [selectedSource, setSelectedSource] = useState<string>();
@@ -35,14 +38,22 @@ export function IssueChangedFilesButton({ wsId, issueId, identifier }: {
 
   return (
     <Dialog onOpenChange={(open) => { if (open) setStarted(true); }}>
-      <DialogTrigger render={<Button variant="ghost" size="sm" />}>
-        <FileCode aria-hidden />
-        {t(($) => $.changed_files.title)}
-        {files.length > 0 && <span className="text-muted-foreground tabular-nums">{files.length}</span>}
-      </DialogTrigger>
+      {compact ? (
+        <DialogTrigger render={
+          <IconButton label={label} tooltipSide="bottom" className="text-muted-foreground">
+            <FileCode aria-hidden />
+          </IconButton>
+        } />
+      ) : (
+        <DialogTrigger render={<Button variant="ghost" size="sm" />}>
+          <FileCode aria-hidden />
+          {label}
+          {files.length > 0 && <span className="text-muted-foreground tabular-nums">{files.length}</span>}
+        </DialogTrigger>
+      )}
       <DialogContent data-testid="issue-changed-files-dialog" className="flex h-[min(42rem,calc(100%-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <header className="shrink-0 border-b border-border px-4 py-3 pr-12">
-          <DialogTitle className="text-title-sm">{t(($) => $.changed_files.title)}</DialogTitle>
+          <DialogTitle className="text-title-sm">{label}</DialogTitle>
           <DialogDescription className="text-muted-foreground">
             {t(($) => $.changed_files.scope, { issue: identifier })}
           </DialogDescription>
