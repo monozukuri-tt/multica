@@ -79,7 +79,7 @@ Peça a um agente de teste para publicar o bloco abaixo como comentário da issu
 ```
 ````
 
-Use um único bloco JSON fechado por mensagem. A versão 1 aceita até 24 perguntas interativas, 24 decisões registradas e 12 opções por pergunta. IDs de perguntas e opções devem ser únicos em suas listas. `other` é reservado. Uma nova rodada válida do mesmo agente substitui rodadas anteriores na conversa. Em uma issue com mais de um agente, cada agente tem sua rodada.
+Use um único bloco JSON fechado por mensagem. A versão 1 aceita até 24 perguntas interativas, 24 decisões registradas e 12 opções por pergunta. IDs de perguntas e opções devem ser únicos em suas listas. `other` é reservado. Uma nova rodada válida do mesmo agente substitui rodadas anteriores na conversa. Em uma issue com mais de um agente, cada agente tem sua rodada. Rodadas respondidas ou substituídas ficam recolhidas por padrão. Expanda o resumo para consultar a mensagem e o cartão originais.
 
 ## Publicar perguntas de uma skill
 

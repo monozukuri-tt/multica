@@ -129,6 +129,9 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
 import { ReadonlyContent } from "../editor/readonly-content";
 import { ChatMessageList } from "../chat/components/chat-message-list";
 import { taskMessagesOptions } from "@multica/core/chat/queries";
+import { questionAnswerHeader } from "@multica/core/markdown/question-round";
+import { RichContent } from "./rich-content";
+import { indexQuestionRounds, QuestionScopeContext } from "./question-rounds";
 
 // naiyuan's fixture, corrected to a single closed fence.
 const MERMAID_FIXTURE = [
@@ -556,4 +559,57 @@ it.each([
   expect(await screen.findByRole("button", { name: "Send answers" })).toBeEnabled();
   expect(screen.getByRole("radio", { name: "MVP" })).toBeEnabled();
   expect(send).not.toHaveBeenCalled();
+});
+
+it("folds old review messages while keeping the active round visible", () => {
+  const makeReview = (id: string, prompt: string, review: string) => ({
+    id,
+    roundAuthor: "agent",
+    content: review + "\n\n" + [
+      "```multica-question",
+      JSON.stringify({
+        version: 1,
+        id,
+        questions: [{
+          id: "scope",
+          prompt,
+          priority: "high",
+          mode: "single",
+          options: [{ id: "mvp", label: "MVP" }],
+        }],
+      }),
+      "```",
+    ].join("\n"),
+  });
+  const first = makeReview("first", "Approve revision one?", "First acceptance criteria");
+  const second = makeReview("second", "Approve revision two?", "Second acceptance criteria");
+  const current = makeReview("third", "Approve revision three?", "Current acceptance criteria");
+  const messages = [
+    first,
+    { id: "reply", replyTo: first.id, content: questionAnswerHeader(first.id, first.id) },
+    second,
+    current,
+  ];
+  render(withClient(
+    <QuestionScopeContext.Provider value={{
+      rounds: indexQuestionRounds(messages, true),
+      drafts: new Map(),
+      accepted: new Set(),
+      send: vi.fn(),
+    }}>
+      {[first, second, current].map((message) => (
+        <RichContent key={message.id} content={message.content} questionSourceId={message.id} />
+      ))}
+    </QuestionScopeContext.Provider>,
+    makeClient(),
+  ));
+
+  const answered = screen.getByText("Answers sent").closest("details");
+  const replaced = screen.getByText("Round replaced").closest("details");
+  expect(answered).toContainElement(screen.getByText("First acceptance criteria"));
+  expect(replaced).toContainElement(screen.getByText("Second acceptance criteria"));
+  expect(answered).not.toHaveAttribute("open");
+  expect(replaced).not.toHaveAttribute("open");
+  expect(screen.getByText("Current acceptance criteria")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Send answers" })).toBeEnabled();
 });

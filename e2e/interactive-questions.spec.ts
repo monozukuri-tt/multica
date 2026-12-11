@@ -123,10 +123,17 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
     await page.setViewportSize({ width: 1440, height: 1500 });
     await page.goto(`/${workspace.slug}/issues/${issue.identifier}`, { waitUntil: "domcontentloaded" });
 
-    const oldCard = page.locator(`[data-comment-content="${oldId}"]`).getByRole("form", { name: "Questions" });
-    const card = page.locator(`[data-comment-content="${sourceId}"]`).getByRole("form", { name: "Questions" });
-    await expect(oldCard.getByText("Round replaced")).toBeVisible({ timeout: 30_000 });
+    const oldMessage = page.locator(`[data-comment-content="${oldId}"]`);
+    const currentMessage = page.locator(`[data-comment-content="${sourceId}"]`);
+    const oldSummary = oldMessage.locator("summary").filter({ hasText: "Round replaced" });
+    const oldCard = oldMessage.getByRole("form", { name: "Questions" });
+    const card = currentMessage.getByRole("form", { name: "Questions" });
+    await expect(oldSummary).toBeVisible({ timeout: 30_000 });
+    await expect(oldCard).toBeHidden();
+    await oldSummary.click();
     await expect(oldCard.getByRole("radio", { name: lettered ? "A — MVP" : "MVP", exact: true })).toBeDisabled();
+    await oldSummary.click();
+    await expect(oldCard).toBeHidden();
     await expect(card.getByRole("group")).toHaveCount(6);
     await expect(card.getByText("Recommendation: MVP")).toBeVisible();
     if (name === "multica-question") await expect(card.getByText("Existing message API")).toBeVisible();
@@ -162,7 +169,8 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
     for (const [index, question] of questions.entries()) {
       expect(reply.content).toContain(`[${name === "multica-question" ? question.id : `q${index + 1}`}] ${question.prompt}`);
     }
-    await expect(card.getByText("Answers sent")).toBeVisible();
+    await expect(currentMessage.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
+    await expect(card).toBeHidden();
     expect(issuePosts).toBe(2); // One failed request and one successful retry.
     const replies = await db.query("SELECT id FROM comment WHERE parent_id = $1 AND author_type = 'member'", [sourceId]);
     expect(replies.rows).toEqual([{ id: reply.id }]);
@@ -172,7 +180,8 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
     await finish(issueRun.id, "Received the six issue answers.");
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(card.getByText("Answers sent")).toBeVisible();
+    await expect(currentMessage.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
+    await expect(card).toBeHidden();
 
     sessionId = (await db.query(
       `INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, explicitly_created_at)
@@ -207,7 +216,8 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
     expect(messages.rows).toEqual([{ id: sent.message_id, role: "user", originator_user_id: userId }]);
     await finish(chatRun.id, "Received the six chat answers.");
     await expect(assistantRows.getByText("Received the six chat answers.", { exact: true })).toBeVisible();
-    await expect(chatCard.getByText("Answers sent")).toBeVisible();
+    await expect(assistantRows.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
+    await expect(chatCard).toBeHidden();
   } finally {
     await api.cleanup();
     if (sessionId) await db.query("DELETE FROM chat_session WHERE id = $1", [sessionId]);
