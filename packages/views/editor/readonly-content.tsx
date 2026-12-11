@@ -28,6 +28,8 @@ interface ReadonlyContentProps {
    */
   attachments?: Attachment[];
   questionSourceId?: RichContentProps["questionSourceId"];
+  commentRevision?: number;
+  commentUpdatedAt?: string;
 }
 
 export const ReadonlyContent = memo(function ReadonlyContent({
@@ -35,12 +37,16 @@ export const ReadonlyContent = memo(function ReadonlyContent({
   className,
   attachments,
   questionSourceId,
+  commentRevision,
+  commentUpdatedAt,
 }: ReadonlyContentProps) {
   return (
     <RichContent
       content={content}
       attachments={attachments}
       questionSourceId={questionSourceId}
+      commentRevision={commentRevision}
+      commentUpdatedAt={commentUpdatedAt}
       density="document"
       phase="settled"
       className={className}

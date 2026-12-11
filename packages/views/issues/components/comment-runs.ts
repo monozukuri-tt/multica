@@ -61,6 +61,7 @@ export function buildCommentRunView(
   tasks: readonly AgentTask[],
   timeline: readonly TimelineEntry[],
   previous = new Map<string, CommentRun[]>(),
+  questionAnswers: ReadonlySet<string> = new Set(),
 ): { timeline: readonly TimelineEntry[]; runs: Map<string, CommentRun[]>; standaloneRuns: CommentRun[] } {
   // Quick create owns the issue's creation, not a turn inside the issue. The
   // backend links that task to the issue after success so it remains available
@@ -80,7 +81,7 @@ export function buildCommentRunView(
   const threadRoot = (id: string): string | undefined => {
     const seen = new Set<string>();
     let entry = comments.get(id);
-    while (entry?.parent_id) {
+    while (entry?.parent_id && !questionAnswers.has(entry.id)) {
       if (seen.has(entry.id)) return undefined;
       seen.add(entry.id);
       entry = comments.get(entry.parent_id);
@@ -105,7 +106,10 @@ export function buildCommentRunView(
   const byTask = new Map(inlineTasks.map((task) => [task.id, task]));
   const priorAnchors = new Map([...previous.values()].flatMap((runs) => runs.map((run) => [run.task.id, run.anchorCommentId] as const)));
   const placements: CommentRun[] = [];
+  // Question answers keep their parent on the server for agent routing and
+  // round validation. The issue timeline displays each answer as a new root.
   const parents = new Map<string, string | undefined>();
+  for (const id of questionAnswers) parents.set(id, undefined);
   for (const task of [...inlineTasks].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))) {
     const reply = replies.get(task.id);
     if (isObsoleteCommentRun(task) && !reply) continue;

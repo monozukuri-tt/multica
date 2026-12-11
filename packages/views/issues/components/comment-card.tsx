@@ -1080,6 +1080,8 @@ function CommentRow({
               content={entry.content ?? ""}
               attachments={entry.attachments}
               questionSourceId={entry.actor_type === "agent" ? entry.id : undefined}
+              commentRevision={entry.revision ?? 1}
+              commentUpdatedAt={entry.updated_at ?? entry.created_at}
             />
           </div>
           <AttachmentList attachments={entry.attachments} content={entry.content} className="mt-1.5 pl-12 pr-4 max-md:pl-3 max-md:pr-3" />
@@ -1738,6 +1740,8 @@ function CommentCardImpl({
                     content={entry.content ?? ""}
                     attachments={entry.attachments}
                     questionSourceId={entry.actor_type === "agent" ? entry.id : undefined}
+                    commentRevision={entry.revision ?? 1}
+                    commentUpdatedAt={entry.updated_at ?? entry.created_at}
                   />
                 </div>
                 <AttachmentList attachments={entry.attachments} content={entry.content} className="mt-1.5 pl-8 max-md:pl-0" />

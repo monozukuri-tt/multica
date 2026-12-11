@@ -42,6 +42,8 @@ import rehypeSanitize from "rehype-sanitize";
 import { cn } from "@multica/ui/lib/utils";
 import { useWorkspaceSlug } from "@multica/core/paths";
 import { useConfigStore } from "@multica/core/config";
+import { useCommentCollapseStore } from "@multica/core/issues/stores";
+import { Button } from "@multica/ui/components/ui/button";
 import type { Attachment } from "@multica/core/types";
 // Subpath imports, not the @multica/ui/markdown barrel: the barrel also
 // exports the shiki-based CodeBlock, which would pull shiki into the chunk.
@@ -605,6 +607,8 @@ export interface RichContentProps {
    */
   phase?: RichContentPhase;
   questionSourceId?: string;
+  commentRevision?: number;
+  commentUpdatedAt?: string;
   className?: string;
 }
 
@@ -659,7 +663,10 @@ function PlainTextContent(props: RichContentProps) {
 }
 
 function MarkdownContent(props: RichContentProps) {
-  const { content, attachments, questionSourceId, phase = "settled" } = props;
+  const { content, attachments, questionSourceId, commentRevision, commentUpdatedAt, phase = "settled" } = props;
+  const { t } = useT("editor");
+  const { t: tIssues } = useT("issues");
+  const focusReadSummary = useRef(false);
   // Subscribed, not read once. The CDN config is fetched asynchronously after
   // auth, so content that renders first would otherwise keep its legacy CDN
   // links as plain anchors permanently — the preprocess step that turns them
@@ -670,8 +677,17 @@ function MarkdownContent(props: RichContentProps) {
 
   const settled = phase === "settled";
   const questionScope = useContext(QuestionScopeContext);
-  const questionSource = settled && questionSourceId ? questionScope?.rounds.get(questionSourceId) : undefined;
-  const displayContent = questionSource?.sourceContent === content ? questionSource.displayContent ?? content : content;
+  const source = settled && questionSourceId ? questionScope?.rounds.get(questionSourceId) : undefined;
+  const questionSource = source?.sourceContent === content ? source : undefined;
+  const reader = questionScope?.commentReader;
+  const readKey = settled && !source && reader && questionSourceId && commentRevision !== undefined
+    ? `${reader.id}:${questionSourceId}`
+    : undefined;
+  const readRevision = useCommentCollapseStore((s) => readKey ? s.readCommentRevisions[readKey] : undefined);
+  const replyAt = questionSourceId ? reader?.repliedAt.get(questionSourceId) : undefined;
+  const replied = replyAt !== undefined && commentUpdatedAt !== undefined && replyAt >= Date.parse(commentUpdatedAt);
+  const read = readKey !== undefined && (readRevision === commentRevision || replied);
+  const displayContent = questionSource?.displayContent ?? content;
   const { processed, closedFences, element } = useMemo(
     () => (settled ? cachedRenderMarkdown : renderMarkdown)(displayContent, cdnDomain),
     [displayContent, cdnDomain, settled],
@@ -699,11 +715,54 @@ function MarkdownContent(props: RichContentProps) {
     [element, closedFences, tableSource],
   );
 
+  const historyStatus = questionSource?.status;
+  const historyLabel = historyStatus === "answered"
+    ? t(($) => $.question_round.answered)
+    : historyStatus === "superseded"
+      ? t(($) => $.question_round.superseded)
+      : read ? t(($) => $.question_round.read_message) : undefined;
+
   return (
     <AttachmentDownloadProvider attachments={attachments}>
       <div ref={wrapperRef} {...contentWrapperProps(props)}>
-        <QuestionSourceContext.Provider value={settled ? questionSourceId : undefined}>
-          {markdown}
+        <QuestionSourceContext.Provider value={questionSource?.id}>
+          {historyLabel ? (
+            <details className="my-2 rounded-lg border border-border">
+              <summary
+                className="cursor-pointer rounded-lg px-3 py-2 text-label text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring [overflow-wrap:anywhere]"
+                ref={(summary) => {
+                  if (summary && focusReadSummary.current) {
+                    focusReadSummary.current = false;
+                    summary.focus();
+                  }
+                }}
+              >
+                <span className="font-medium text-foreground">{historyLabel}</span>
+                {questionSource?.round.questions[0] && (
+                  <span className="ms-2">{questionSource.round.questions[0].prompt}</span>
+                )}
+              </summary>
+              <div className="px-3 pb-2">{markdown}</div>
+            </details>
+          ) : (
+            <>
+              {markdown}
+              {readKey && commentRevision !== undefined && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  className="mt-1"
+                  onClick={() => {
+                    focusReadSummary.current = true;
+                    useCommentCollapseStore.getState().markCommentRead(readKey, commentRevision);
+                  }}
+                >
+                  {tIssues(($) => $.actions.mark_read)}
+                </Button>
+              )}
+            </>
+          )}
         </QuestionSourceContext.Provider>
         <LinkHoverCard {...hover} />
       </div>

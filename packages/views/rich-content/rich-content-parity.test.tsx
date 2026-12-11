@@ -12,7 +12,7 @@
  * regression that reintroduces a Chat-only renderer fails here.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 
@@ -29,10 +29,11 @@ vi.mock("../issues/hooks", () => ({
 vi.mock("../i18n", async () => {
   const editor = (await import("../locales/en/editor.json")).default;
   const chat = (await import("../locales/en/chat.json")).default;
+  const issues = (await import("../locales/en/issues.json")).default;
   return {
     useT: (ns?: string) => ({
       t: (select: (bundle: Record<string, unknown>) => string) =>
-        select((ns === "chat" ? chat : editor) as Record<string, unknown>),
+        select((ns === "chat" ? chat : ns === "issues" ? issues : editor) as Record<string, unknown>),
     }),
     useTimeAgo: () => "just now",
     useLocale: () => "en",
@@ -129,6 +130,9 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
 import { ReadonlyContent } from "../editor/readonly-content";
 import { ChatMessageList } from "../chat/components/chat-message-list";
 import { taskMessagesOptions } from "@multica/core/chat/queries";
+import { questionAnswerHeader } from "@multica/core/markdown/question-round";
+import { RichContent } from "./rich-content";
+import { indexQuestionRounds, QuestionScopeContext } from "./question-rounds";
 
 // naiyuan's fixture, corrected to a single closed fence.
 const MERMAID_FIXTURE = [
@@ -556,4 +560,105 @@ it.each([
   expect(await screen.findByRole("button", { name: "Send answers" })).toBeEnabled();
   expect(screen.getByRole("radio", { name: "MVP" })).toBeEnabled();
   expect(send).not.toHaveBeenCalled();
+});
+
+it("folds old review messages while keeping the active round visible", () => {
+  const makeReview = (id: string, prompt: string, review: string) => ({
+    id,
+    roundAuthor: "agent",
+    content: review + "\n\n" + [
+      "```multica-question",
+      JSON.stringify({
+        version: 1,
+        id,
+        questions: [{
+          id: "scope",
+          prompt,
+          priority: "high",
+          mode: "single",
+          options: [{ id: "mvp", label: "MVP" }],
+        }],
+      }),
+      "```",
+    ].join("\n"),
+  });
+  const first = makeReview("first", "Approve revision one?", "First acceptance criteria");
+  const second = makeReview("second", "Approve revision two?", "Second acceptance criteria");
+  const current = makeReview("third", "Approve revision three?", "Current acceptance criteria");
+  const messages = [
+    first,
+    { id: "reply", replyTo: first.id, content: questionAnswerHeader(first.id, first.id) },
+    second,
+    current,
+  ];
+  render(withClient(
+    <QuestionScopeContext.Provider value={{
+      rounds: indexQuestionRounds(messages, true),
+      drafts: new Map(),
+      accepted: new Set(),
+      send: vi.fn(),
+      commentReader: { id: "reader", repliedAt: new Map([[current.id, 1000]]) },
+    }}>
+      {[first, second, current].map((message) => (
+        <RichContent
+          key={message.id}
+          content={message.content}
+          questionSourceId={message.id}
+          commentRevision={1}
+          commentUpdatedAt="1970-01-01T00:00:00Z"
+        />
+      ))}
+    </QuestionScopeContext.Provider>,
+    makeClient(),
+  ));
+
+  const answered = screen.getByText("Answers sent").closest("details");
+  const replaced = screen.getByText("Round replaced").closest("details");
+  expect(answered).toContainElement(screen.getByText("First acceptance criteria"));
+  expect(replaced).toContainElement(screen.getByText("Second acceptance criteria"));
+  expect(answered).not.toHaveAttribute("open");
+  expect(replaced).not.toHaveAttribute("open");
+  expect(screen.getByText("Current acceptance criteria")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Send answers" })).toBeEnabled();
+});
+
+it("folds informational comments after reading or replying, and shows later edits", () => {
+  const client = makeClient();
+  const original = "2026-12-10T22:00:00Z";
+  const updated = "2026-12-10T22:02:00Z";
+  const issueComment = (readerId: string, revision: number, timestamp: string, repliedAt?: number) => withClient(
+    <QuestionScopeContext.Provider value={{
+      rounds: new Map(),
+      drafts: new Map(),
+      accepted: new Set(),
+      commentReader: {
+        id: readerId,
+        repliedAt: new Map(repliedAt === undefined ? [] : [["update", repliedAt]]),
+      },
+    }}>
+      <RichContent
+        content="Review notes from the agent"
+        questionSourceId="update"
+        commentRevision={revision}
+        commentUpdatedAt={timestamp}
+      />
+    </QuestionScopeContext.Provider>,
+    client,
+  );
+
+  const { rerender } = render(issueComment("reader", 1, original));
+  expect(screen.getByText("Review notes from the agent")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  const summary = screen.getByText("Read message").closest("summary");
+  expect(summary).toHaveFocus();
+  expect(summary?.closest("details")).not.toHaveAttribute("open");
+
+  rerender(issueComment("another-reader", 1, original));
+  expect(screen.getByRole("button", { name: "Mark as read" })).toBeVisible();
+  rerender(issueComment("another-reader", 1, original, Date.parse(original) + 1000));
+  expect(screen.getByText("Read message").closest("details")).not.toHaveAttribute("open");
+  rerender(issueComment("another-reader", 2, updated, Date.parse(original) + 1000));
+  expect(screen.getByText("Review notes from the agent")).toBeVisible();
+  rerender(issueComment("reader", 2, updated));
+  expect(screen.getByRole("button", { name: "Mark as read" })).toBeVisible();
 });

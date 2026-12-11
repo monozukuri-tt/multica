@@ -154,18 +154,18 @@ export function QuestionCard({
           ))}
         </div>
       )}
-      {round.questions.length > 0 && (
+      {round.questions.length > 0 && status === "open" && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-          {answered || status === "superseded" ? (
+          {answered ? (
             <span role="status" className="text-label text-muted-foreground">
-              {answered ? t(($) => $.question_round.answered) : t(($) => $.question_round.superseded)}
+              {t(($) => $.question_round.answered)}
             </span>
           ) : (
             <Button type="submit" size="sm" disabled={disabled}>
               {submitting ? t(($) => $.question_round.sending) : t(($) => $.question_round.send)}
             </Button>
           )}
-          {error && !answered && status === "open" && (
+          {error && !answered && (
             <span role="alert" className="text-label text-destructive">
               {error === "incomplete"
                 ? t(($) => $.question_round.incomplete)

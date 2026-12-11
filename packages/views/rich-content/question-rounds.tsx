@@ -27,6 +27,7 @@ type RoundSource = {
   round: QuestionRound;
   sourceContent: string;
   displayContent?: string;
+  answerId?: string;
   status: "open" | "answered" | "superseded";
 };
 
@@ -61,11 +62,12 @@ function readRound(content: string): Pick<RoundSource, "body" | "round" | "displ
 export function indexQuestionRounds(messages: Iterable<RoundMessage>, isIssue = false) {
   const rounds = new Map<string, RoundSource>();
   const latestByAuthor = new Map<string, RoundSource>();
-  const replies = new Set<string>();
+  const replies = new Map<string, string>();
 
   for (const { id, content, roundAuthor, replyTo } of messages) {
     if (replyTo !== undefined && content.startsWith("Multica question answers ·")) {
-      replies.add(`${replyTo ?? ""}:${content.split("\n", 1)[0]}`);
+      const key = `${replyTo ?? ""}:${content.split("\n", 1)[0]}`;
+      if (!replies.has(key)) replies.set(key, id);
     }
     if (!roundAuthor || rendersAsPlainText(content)) continue;
     const detected = readRound(content);
@@ -80,14 +82,24 @@ export function indexQuestionRounds(messages: Iterable<RoundMessage>, isIssue = 
 
   for (const source of rounds.values()) {
     const header = questionAnswerHeader(source.round.id, source.id);
-    if (replies.has(`${isIssue ? source.id : ""}:${header}`)) source.status = "answered";
+    const answerId = replies.get(`${isIssue ? source.id : ""}:${header}`);
+    if (answerId) {
+      source.status = "answered";
+      source.answerId = answerId;
+    }
   }
   return rounds;
 }
 
 export type SendQuestionAnswers = (sourceId: string, roundId: string, content: string) => Promise<string | boolean>;
 
+type CommentReader = {
+  id: string;
+  repliedAt: ReadonlyMap<string, number>;
+};
+
 type QuestionScope = {
+  commentReader?: CommentReader;
   rounds: ReadonlyMap<string, RoundSource>;
   drafts: Map<string, { body: string; draft: QuestionDraft }>;
   accepted: Set<string>;
@@ -104,8 +116,9 @@ export const sendingQuestionReplies = new Set<string>();
 export function useQuestionScope(
   rounds: ReadonlyMap<string, RoundSource>,
   send?: SendQuestionAnswers,
+  commentReader?: CommentReader,
 ): QuestionScope {
   const { current: drafts } = useRef<QuestionScope["drafts"]>(new Map());
   const { current: accepted } = useRef<QuestionScope["accepted"]>(new Set());
-  return useMemo(() => ({ rounds, drafts, accepted, send }), [rounds, drafts, accepted, send]);
+  return useMemo(() => ({ rounds, drafts, accepted, send, commentReader }), [rounds, drafts, accepted, send, commentReader]);
 }

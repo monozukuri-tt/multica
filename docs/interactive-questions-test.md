@@ -25,7 +25,7 @@ make up C=api,web ARGS="--ephemeral --name multica-questions"
 make env-exec ARGS="-- pnpm exec playwright test e2e/interactive-questions.spec.ts"
 ```
 
-O teste cobre `multica-question`, `AskUserQuestion`, o Markdown de `grill-me` e o Markdown numerado por prioridade. Para cada formato, começa numa issue com seis perguntas. Verifica a rodada substituída, a validação dos campos, a retenção do rascunho após erro, um único comentário atribuído ao membro e o recebimento da resposta em uma nova tarefa. Depois repete o envio no Chat 1:1.
+O teste cobre `multica-question`, `AskUserQuestion`, o Markdown de `grill-me` e o Markdown numerado por prioridade. Para cada formato, começa numa issue com seis perguntas. Verifica a rodada substituída, a validação dos campos, a retenção do rascunho após erro, um único comentário atribuído ao membro e o recebimento da resposta em uma nova tarefa. Na timeline da issue, verifica que a resposta abre uma nova discussão com a execução do agente e que a discussão anterior fica recolhida mesmo após recarregar. Depois repete o envio no Chat 1:1.
 
 Para apontar a build para o ambiente local, descubra as portas com `make status` e use as URLs exibidas:
 
@@ -79,7 +79,7 @@ Peça a um agente de teste para publicar o bloco abaixo como comentário da issu
 ```
 ````
 
-Use um único bloco JSON fechado por mensagem. A versão 1 aceita até 24 perguntas interativas, 24 decisões registradas e 12 opções por pergunta. IDs de perguntas e opções devem ser únicos em suas listas. `other` é reservado. Uma nova rodada válida do mesmo agente substitui rodadas anteriores na conversa. Em uma issue com mais de um agente, cada agente tem sua rodada.
+Use um único bloco JSON fechado por mensagem. A versão 1 aceita até 24 perguntas interativas, 24 decisões registradas e 12 opções por pergunta. IDs de perguntas e opções devem ser únicos em suas listas. `other` é reservado. Uma nova rodada válida do mesmo agente substitui rodadas anteriores na conversa. Em uma issue com mais de um agente, cada agente tem sua rodada. Rodadas respondidas ou substituídas ficam recolhidas por padrão. Expanda o resumo para consultar a mensagem e o cartão originais.
 
 ## Publicar perguntas de uma skill
 
