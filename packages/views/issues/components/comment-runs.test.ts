@@ -15,22 +15,22 @@ function comment(id: string, overrides: Partial<TimelineEntry> = {}): TimelineEn
 }
 
 describe("groupCommentRuns", () => {
-  it("shows a question answer and its next run in a separate thread without changing the original reply", () => {
+  it("keeps a question answer and its next run in the original thread", () => {
     const root = comment("root");
     const question = comment("question", { actor_type: "agent", parent_id: root.id });
     const answer = comment("answer", { parent_id: question.id });
     const response = comment("response", { actor_type: "agent", parent_id: question.id, source_task_id: "run" });
     const run = task("run", { trigger_comment_id: answer.id, delivered_comment_ids: [answer.id] });
-    const view = buildCommentRunView([run], [root, question, answer, response], undefined, new Set([answer.id]));
+    const view = buildCommentRunView([run], [root, question, answer, response]);
 
     expect(answer.parent_id).toBe(question.id);
     expect(view.timeline.map(({ id, parent_id }) => [id, parent_id])).toEqual([
-      [root.id, undefined], [question.id, root.id], [answer.id, undefined], [response.id, answer.id],
+      [root.id, undefined], [question.id, root.id], [answer.id, question.id], [response.id, answer.id],
     ]);
-    expect(view.runs.get(answer.id)).toEqual([
+    expect(view.runs.get(root.id)).toEqual([
       { task: run, anchorCommentId: answer.id, commentId: response.id, hasReply: true },
     ]);
-    expect(view.runs.has(root.id)).toBe(false);
+    expect(view.runs.has(answer.id)).toBe(false);
   });
 
   it("moves one run after each accepted supplement and keeps the final answer in that block", () => {

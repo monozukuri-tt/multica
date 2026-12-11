@@ -25,7 +25,7 @@ make up C=api,web ARGS="--ephemeral --name multica-questions"
 make env-exec ARGS="-- pnpm exec playwright test e2e/interactive-questions.spec.ts"
 ```
 
-O teste cobre `multica-question`, `AskUserQuestion`, o Markdown de `grill-me` e o Markdown numerado por prioridade. Para cada formato, começa numa issue com seis perguntas. Verifica a rodada substituída, a validação dos campos, a retenção do rascunho após erro, um único comentário atribuído ao membro e o recebimento da resposta em uma nova tarefa. Na timeline da issue, verifica que a resposta abre uma nova discussão com a execução do agente e que a discussão anterior fica recolhida mesmo após recarregar. Depois repete o envio no Chat 1:1.
+O teste cobre `multica-question`, `AskUserQuestion`, o Markdown de `grill-me` e o Markdown numerado por prioridade. Para cada formato, começa numa issue com seis perguntas. Verifica a rodada substituída, a validação dos campos, a retenção do rascunho após erro, um único comentário atribuído ao membro e o recebimento da resposta em uma nova tarefa. Na timeline da issue, verifica que a resposta e a execução do agente ficam na discussão da pergunta, inclusive após recarregar. Depois repete o envio no Chat 1:1.
 
 Para apontar a build para o ambiente local, descubra as portas com `make status` e use as URLs exibidas:
 
