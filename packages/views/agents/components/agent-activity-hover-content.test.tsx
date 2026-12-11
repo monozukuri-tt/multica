@@ -2,13 +2,8 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Agent, AgentRuntime, AgentTask, Issue } from "@multica/core/types";
+import type { AgentTask, Issue } from "@multica/core/types";
 import { renderWithI18n } from "../../test/i18n";
-
-const activityQueryData = vi.hoisted(() => ({
-  agents: [] as Agent[],
-  runtimes: [] as AgentRuntime[],
-}));
 
 // The hover card renders one row per internal task record and counts product
 // runs, so its header must describe runs — not agents. A single agent can have
@@ -16,10 +11,6 @@ const activityQueryData = vi.hoisted(() => ({
 // unique agents while the card lists three run rows). An agent-worded header
 // here would print "3 agents working" for those two agents, contradicting the
 // chip. MUL-3872.
-
-vi.mock("@multica/core/hooks", () => ({
-  useWorkspaceId: () => "ws-1",
-}));
 
 vi.mock("@multica/core/workspace/hooks", () => ({
   useActorName: () => ({
@@ -31,38 +22,11 @@ vi.mock("@multica/core/workspace/hooks", () => ({
   }),
 }));
 
-// The card only reads these query results for avatars / availability, never
-// for the header count, so empty lists keep the row chrome inert while the
-// header still derives from the task array.
-vi.mock("@multica/core/runtimes/queries", () => ({
-  runtimeListOptions: () => ({ queryKey: ["runtimes"] }),
-}));
-
-vi.mock("@multica/core/workspace/queries", () => ({
-  agentListOptions: () => ({ queryKey: ["agents"] }),
-}));
-
 vi.mock("@multica/ui/components/common/actor-avatar", () => ({
   ActorAvatar: ({ name }: { name: string }) => (
     <span data-testid="actor-avatar">{name}</span>
   ),
 }));
-
-vi.mock("@tanstack/react-query", async () => {
-  const actual =
-    await vi.importActual<typeof import("@tanstack/react-query")>(
-      "@tanstack/react-query",
-    );
-  return {
-    ...actual,
-    useQuery: (options: { queryKey?: readonly unknown[] }) => ({
-      data:
-        options.queryKey?.[0] === "agents"
-          ? activityQueryData.agents
-          : activityQueryData.runtimes,
-    }),
-  };
-});
 
 import {
   AgentActivityHoverContent,
@@ -114,11 +78,7 @@ function makeTask(overrides: Partial<AgentTask>): AgentTask {
   };
 }
 
-afterEach(() => {
-  cleanup();
-  activityQueryData.agents = [];
-  activityQueryData.runtimes = [];
-});
+afterEach(cleanup);
 
 describe("AgentActivityHoverContent", () => {
   // Two agents, three active runs (Niko has two at once). The header must
@@ -143,25 +103,17 @@ describe("AgentActivityHoverContent", () => {
     expect(screen.getByText("1 active run")).toBeInTheDocument();
   });
 
-  it("uses an online agent projection when its runtime row is hidden", () => {
-    activityQueryData.agents = [
-      {
-        id: "agent-1",
-        runtime_id: "private-runtime",
-        runtime_availability: "online",
-      } as Agent,
-    ];
-
+  it("distinguishes queued and running tasks in the hover card", () => {
     const { container } = renderWithI18n(
-      <AgentActivityHoverContent tasks={[makeTask({ status: "queued" })]} />,
+      <AgentActivityHoverContent
+        tasks={[makeTask({ id: "queued", status: "queued" }), makeTask({ id: "running" })]}
+      />,
     );
 
-    expect(
-      container.querySelector('[class*="bg-muted-foreground/40"]'),
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector('[class*="bg-warning"]'),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("Queued")).toHaveClass("text-muted-foreground");
+    expect(screen.getByText("Working")).toHaveClass("text-info");
+    expect(container.querySelector("svg.text-muted-foreground")).toBeInTheDocument();
+    expect(container.querySelector("svg.text-info")).toBeInTheDocument();
   });
 
   it("renders the Chinese run copy", () => {
