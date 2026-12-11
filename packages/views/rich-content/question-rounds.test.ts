@@ -153,6 +153,7 @@ describe("question rounds in agent messages", () => {
       { id: "member", content: grillingRound, replyTo: "ask" },
       { id: "receipt", content: header, replyTo: "ask" },
     ], true);
+    expect(indexed.get("ask")?.answerId).toBe("receipt");
     expect([...indexed].map(([id, source]) => [id, source.status])).toEqual([
       ["explicit", "superseded"], ["grill", "superseded"], ["ask", "answered"],
     ]);

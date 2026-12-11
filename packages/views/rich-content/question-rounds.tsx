@@ -27,6 +27,7 @@ type RoundSource = {
   round: QuestionRound;
   sourceContent: string;
   displayContent?: string;
+  answerId?: string;
   status: "open" | "answered" | "superseded";
 };
 
@@ -61,11 +62,12 @@ function readRound(content: string): Pick<RoundSource, "body" | "round" | "displ
 export function indexQuestionRounds(messages: Iterable<RoundMessage>, isIssue = false) {
   const rounds = new Map<string, RoundSource>();
   const latestByAuthor = new Map<string, RoundSource>();
-  const replies = new Set<string>();
+  const replies = new Map<string, string>();
 
   for (const { id, content, roundAuthor, replyTo } of messages) {
     if (replyTo !== undefined && content.startsWith("Multica question answers ·")) {
-      replies.add(`${replyTo ?? ""}:${content.split("\n", 1)[0]}`);
+      const key = `${replyTo ?? ""}:${content.split("\n", 1)[0]}`;
+      if (!replies.has(key)) replies.set(key, id);
     }
     if (!roundAuthor || rendersAsPlainText(content)) continue;
     const detected = readRound(content);
@@ -80,7 +82,11 @@ export function indexQuestionRounds(messages: Iterable<RoundMessage>, isIssue = 
 
   for (const source of rounds.values()) {
     const header = questionAnswerHeader(source.round.id, source.id);
-    if (replies.has(`${isIssue ? source.id : ""}:${header}`)) source.status = "answered";
+    const answerId = replies.get(`${isIssue ? source.id : ""}:${header}`);
+    if (answerId) {
+      source.status = "answered";
+      source.answerId = answerId;
+    }
   }
   return rounds;
 }

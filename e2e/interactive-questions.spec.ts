@@ -169,8 +169,12 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
     for (const [index, question] of questions.entries()) {
       expect(reply.content).toContain(`[${name === "multica-question" ? question.id : `q${index + 1}`}] ${question.prompt}`);
     }
-    await expect(currentMessage.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
+    const sourceThread = page.locator(`[id="comment-${oldId}"]`);
+    const answerThread = page.locator(`[id="comment-${reply.id}"]`);
+    const expandSource = sourceThread.getByRole("button", { name: "Expand thread" });
+    await expect(expandSource).toBeVisible();
     await expect(card).toBeHidden();
+    await expect(answerThread.getByText("Keep the official app running", { exact: false })).toBeVisible();
     expect(issuePosts).toBe(2); // One failed request and one successful retry.
     const replies = await db.query("SELECT id FROM comment WHERE parent_id = $1 AND author_type = 'member'", [sourceId]);
     expect(replies.rows).toEqual([{ id: reply.id }]);
@@ -180,6 +184,9 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
     await finish(issueRun.id, "Received the six issue answers.");
 
     await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(expandSource).toBeVisible();
+    await expect(answerThread.getByText("Received the six issue answers.", { exact: true })).toBeVisible();
+    await expandSource.press("Enter");
     await expect(currentMessage.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
     await expect(card).toBeHidden();
 
