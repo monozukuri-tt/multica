@@ -350,6 +350,7 @@ const mockApiObj = vi.hoisted(() => ({
   rerunIssue: vi.fn(),
   listTaskMessages: vi.fn().mockResolvedValue([]),
   listChildIssues: vi.fn().mockResolvedValue({ issues: [] }),
+  listIssueChangedFiles: vi.fn().mockResolvedValue({ available: false, incomplete: false, files: [] }),
   getChildIssueProgress: vi.fn().mockResolvedValue({ progress: [] }),
   getAgentTaskSnapshot: vi.fn().mockResolvedValue([]),
   // The sub-issues header chip reads this narrowed to the parent issue.
@@ -1408,6 +1409,23 @@ describe("IssueDetail (shared)", () => {
     expect(screen.getByRole("button", { name: "Add property" })).toBeInTheDocument();
   });
 
+  it("moves the changed files entry point to the page header when the right sidebar closes", async () => {
+    renderIssueDetail();
+    const changedFiles = { name: enIssues.changed_files.title };
+    const sidebarAction = await screen.findByRole("button", changedFiles);
+    expect(sidebarAction.closest("[data-right-sidebar-panel]")).not.toBeNull();
+    expect(screen.getAllByRole("button", changedFiles)).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: enIssues.detail.sidebar_tooltip }));
+    const headerAction = screen.getByRole("button", changedFiles);
+    expect(headerAction.closest("header")).not.toBeNull();
+    expect(sidebarAction.closest("[inert]")).not.toBeNull();
+
+    fireEvent.click(headerAction);
+    const dialog = await screen.findByRole("dialog", changedFiles);
+    expect(dialog).toHaveTextContent(mockIssue.identifier);
+  });
+
   it("hides every optional property row when none are set", async () => {
     // Override the default fixture: nothing optional set.
     mockApiObj.getIssue.mockResolvedValue({
@@ -1476,6 +1494,7 @@ describe("IssueDetail (shared)", () => {
 
     expect(screen.queryByTestId("panel-group")).not.toBeInTheDocument();
     expect(screen.queryByText("Properties")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: enIssues.changed_files.title }).closest("header")).not.toBeNull();
   });
 
   // The peek's close button lives in the host's trailing controls, so every
@@ -1544,6 +1563,15 @@ describe("IssueDetail (shared)", () => {
     expect(screen.getByRole("button", { name: "Close preview" })).toBeInTheDocument();
     // The header leaf names the issue by identifier only — the title is right below.
     expect(screen.getByRole("link", { name: mockIssue.identifier })).toBeInTheDocument();
+  });
+
+  it("opens the changed files dialog from the peek without leaving the issue", async () => {
+    renderPeek();
+    fireEvent.click(await screen.findByRole("button", { name: "Changed files" }));
+    const dialog = await screen.findByRole("dialog", { name: "Changed files" });
+    expect(dialog).toHaveTextContent(mockIssue.identifier);
+    expect(await screen.findByText("No worktree captures yet.")).toBeVisible();
+    expect(mockApiObj.listIssueChangedFiles).toHaveBeenCalledWith("issue-1");
   });
 
   it("reveals the header's clipped identifier and title on hover", async () => {

@@ -9075,6 +9075,13 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			}
 		}()
 	}
+	worktreeDiffs := d.newTaskWorktreeDiffs(task, env, provider, taskLog)
+	var diffCaptureStarted, runtimeFilesCleaned bool
+	defer func() {
+		if diffCaptureStarted {
+			worktreeDiffs.report(context.WithoutCancel(ctx), true, runtimeFilesCleaned)
+		}
+	}()
 	// Workdir is preserved for reuse by future tasks on the same (agent,
 	// issue) pair in cloud mode; the work_dir path is stored in DB on task
 	// completion and passed back via PriorWorkDir on the next claim, so
@@ -9134,6 +9141,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 				}
 				d.logger.Warn("execenv: cleanup sidecars failed", "error", cerr)
 			}
+			runtimeFilesCleaned = cleanupErr == nil
 			// In worktree mode a failed cleanup is NOT survivable: Finalize is
 			// about to `git add -A`, so whatever the cleanup could not remove
 			// gets committed and delivered as the task's branch — a diff whose
@@ -9664,6 +9672,8 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// branch ownership from this in-memory record instead of trusting request
 	// fields or ambient process environment. Register only for the provider
 	// execution window and always remove the credential afterwards.
+	diffCaptureStarted = worktreeDiffs != nil
+	defer worktreeDiffs.start(ctx)()
 	d.registerActiveRepoCheckoutTask(agentToken, activeRepoCheckoutTask{
 		WorkspaceID: task.WorkspaceID,
 		TaskID:      task.ID,
@@ -9671,6 +9681,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		AgentID:     task.AgentID,
 		AgentName:   task.Agent.Name,
 		WorkDir:     env.WorkDir,
+		Diffs:       worktreeDiffs,
 	})
 	defer d.clearActiveRepoCheckoutTask(agentToken)
 	defer d.environments.trackTask(env.RootDir, localenv.Task{

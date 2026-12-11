@@ -2190,6 +2190,16 @@ type TaskUsageHourlyRollupState struct {
 	LastError         pgtype.Text        `json:"last_error"`
 }
 
+type TaskWorktreeDiff struct {
+	TaskID       pgtype.UUID        `json:"task_id"`
+	IssueID      pgtype.UUID        `json:"issue_id"`
+	WorkspaceID  pgtype.UUID        `json:"workspace_id"`
+	DispatchedAt pgtype.Timestamptz `json:"dispatched_at"`
+	Manifest     []byte             `json:"manifest"`
+	Snapshot     []byte             `json:"snapshot"`
+	CapturedAt   pgtype.Timestamptz `json:"captured_at"`
+}
+
 type ThemeStoreDownload struct {
 	ThemeID   string             `json:"theme_id"`
 	Downloads int64              `json:"downloads"`

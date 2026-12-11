@@ -6,6 +6,25 @@
     "link_other_instance": "The desktop app is connected to a different Multica instance.",
     "link_workspace_unavailable": "This workspace is unavailable in the desktop app."
   },
+  "changed_files": {
+    "title": "Changed files",
+    "scope": "Worktree changes for {{issue}} and its sub-issues.",
+    "source": "Source",
+    "loading": "Loading...",
+    "empty": "No changes in the captured worktrees.",
+    "unavailable": "No worktree captures yet.",
+    "incomplete": "Some worktree changes may be missing.",
+    "last_capture": "Latest capture from the runtime.",
+    "patch_unavailable": "Line diff unavailable for this file.",
+    "added": "Added",
+    "copied": "Copied",
+    "deleted": "Deleted",
+    "modified": "Modified",
+    "renamed": "Renamed",
+    "type_changed": "Type changed",
+    "unmerged": "Conflicted",
+    "changed": "Changed"
+  },
   "inline_run": {
     "label": "{{name}} run",
     "stop": "Stop",

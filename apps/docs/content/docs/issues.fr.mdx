@@ -129,6 +129,14 @@ Une tâche est l'enregistrement durable d'un travail ; une [exécution](/tasks) 
 
 Au moins deux exécutions consécutives de niveau supérieur terminées sans commentaire (ni sortie `result.comment`) se replient sur une seule ligne dans la chronologie de la tâche, avec l'activité d'agent ou système intermédiaire. Cliquez sur la ligne repliée pour déplier les cartes d'exécution sur place ; un lien direct ou la puce d'exécution de l'en-tête ouvrant une exécution repliée la déplie aussi automatiquement. Une exécution silencieuse isolée, les exécutions échouées, annulées ou actives, les exécutions dans un fil de commentaires, les commentaires et les actions des membres restent visibles et mettent fin au repli.
 
+## Fichiers modifiés [#changed-files]
+
+Les vues Tableau, Liste, Grille et Couloirs affichent pour chaque tâche le nombre de fichiers modifiés dans les arbres de travail enregistrés. Le symbole ≥ indique une capture incomplète. Si aucun arbre de travail n’a été enregistré, la tâche n’affiche pas de nombre.
+
+Dans le panneau droit de la tâche ou dans son aperçu depuis le tableau, sélectionnez **Fichiers modifiés** pour examiner les changements Git de ses arbres de travail. Si le panneau droit est fermé, utilisez l’icône de fichier dans l’en-tête de la page. La comparaison inclut les commits après la révision de départ, les modifications indexées ou non et les nouveaux fichiers que Git n’ignore pas. Sélectionnez un fichier pour voir les lignes ajoutées et supprimées.
+
+Les tâches parentes incluent les changements des sous-tâches visibles. Chaque fichier apparaît une fois par dépôt et chemin. Choisissez la source pour afficher le diff de son arbre de travail. Si le runtime est hors ligne, Multica affiche la dernière capture reçue. Les anciennes exécutions peuvent ne pas avoir de capture.
+
 ## Livrables
 
 Les fichiers que les membres et les agents envoient dans les commentaires sont rassemblés dans la section **Livrables** du panneau latéral de la tâche. Elle affiche les 3 dernières images et les 4 derniers autres fichiers ; « Voir les livrables » ouvre l'ensemble, groupé par commentaire, avec des filtres images, documents, vidéos et autres. `G` dans la visionneuse ouvre la même page. Les pièces jointes de la description sont des éléments d'entrée et ne comptent pas.

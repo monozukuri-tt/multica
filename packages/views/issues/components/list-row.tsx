@@ -9,6 +9,7 @@ import type { Issue, Project,
   IssueProperty,
 } from "@multica/core/types";
 import { formatDateOnly } from "@multica/core/issues/date";
+import type { IssueChangedFileCount } from "@multica/core/issues/changed-files-schema";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { PropertyIcon } from "../../common/property-icon";
 import { useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
@@ -26,6 +27,7 @@ import { CustomStatusChip } from "./custom-status-chip";
 import { IssueBlockedMarker } from "./issue-blockers";
 import { IssueDuplicateOfMarker } from "./issue-duplicates";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
+import { IssueChangedFileBadge } from "./issue-changed-file-badge";
 import { IssuePullRequestChips, useIssuePullRequestSummaries } from "./pull-request-chips";
 import { useIssueSurfaceSelection } from "../surface/selection-context";
 import { CURSOR_ROW_CLASS, useIsIssueCursor } from "../surface/issue-cursor";
@@ -57,6 +59,7 @@ function ListRowContent({
   issue,
   parity,
   childProgress,
+  changedFileCount,
   project,
   isDragging,
   containerRef,
@@ -67,6 +70,7 @@ function ListRowContent({
   issue: Issue;
   parity: RowParity;
   childProgress?: ChildProgress;
+  changedFileCount?: IssueChangedFileCount;
   project?: Project;
   isDragging?: boolean;
   containerRef?: Ref<HTMLDivElement>;
@@ -207,6 +211,7 @@ function ListRowContent({
               </span>
             )}
           </span>
+          {changedFileCount && <IssueChangedFileBadge count={changedFileCount} />}
           {showProject && (
             <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground max-w-[140px]">
               <ProjectIcon project={project} size="sm" />
@@ -241,11 +246,13 @@ export const ListRow = memo(function ListRow({
   issue,
   parity,
   childProgress,
+  changedFileCount,
   project,
 }: {
   issue: Issue;
   parity: RowParity;
   childProgress?: ChildProgress;
+  changedFileCount?: IssueChangedFileCount;
   project?: Project;
 }) {
   return (
@@ -253,6 +260,7 @@ export const ListRow = memo(function ListRow({
       issue={issue}
       parity={parity}
       childProgress={childProgress}
+      changedFileCount={changedFileCount}
       project={project}
     />
   );
@@ -272,12 +280,14 @@ export const DraggableListRow = memo(function DraggableListRow({
   issue,
   parity,
   childProgress,
+  changedFileCount,
   project,
   disableSorting,
 }: {
   issue: Issue;
   parity: RowParity;
   childProgress?: ChildProgress;
+  changedFileCount?: IssueChangedFileCount;
   project?: Project;
   disableSorting?: boolean;
 }) {
@@ -305,6 +315,7 @@ export const DraggableListRow = memo(function DraggableListRow({
       issue={issue}
       parity={parity}
       childProgress={childProgress}
+      changedFileCount={changedFileCount}
       project={project}
       isDragging={isDragging}
       containerRef={setNodeRef}

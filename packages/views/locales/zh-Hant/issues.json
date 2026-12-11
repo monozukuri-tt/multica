@@ -6,6 +6,25 @@
     "link_other_instance": "桌面版連線的是另一個 Multica 執行個體。",
     "link_workspace_unavailable": "此工作區在桌面版中無法使用。"
   },
+  "changed_files": {
+    "title": "變更檔案",
+    "scope": "{{issue}} 及其子任務的工作樹變更。",
+    "source": "來源",
+    "loading": "載入中...",
+    "empty": "已記錄的工作樹沒有變更。",
+    "unavailable": "尚無工作樹記錄。",
+    "incomplete": "可能缺少部分工作樹變更。",
+    "last_capture": "執行環境最近一次記錄的變更。",
+    "patch_unavailable": "此檔案無法顯示逐行差異。",
+    "added": "已新增",
+    "copied": "已複製",
+    "deleted": "已刪除",
+    "modified": "已修改",
+    "renamed": "已重新命名",
+    "type_changed": "類型已變更",
+    "unmerged": "有衝突",
+    "changed": "已變更"
+  },
   "inline_run": {
     "label": "{{name}} 的執行",
     "stop": "停止",

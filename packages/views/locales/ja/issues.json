@@ -6,6 +6,25 @@
     "link_other_instance": "デスクトップアプリは別の Multica インスタンスに接続されています。",
     "link_workspace_unavailable": "このワークスペースはデスクトップアプリでは利用できません。"
   },
+  "changed_files": {
+    "title": "変更されたファイル",
+    "scope": "{{issue}} とその子タスクのワークツリーの変更。",
+    "source": "変更元",
+    "loading": "読み込み中...",
+    "empty": "記録されたワークツリーに変更はありません。",
+    "unavailable": "ワークツリーの記録はまだありません。",
+    "incomplete": "一部の変更が記録されていない可能性があります。",
+    "last_capture": "ランタイムが最後に記録した変更です。",
+    "patch_unavailable": "このファイルの行単位の差分は表示できません。",
+    "added": "追加",
+    "copied": "コピー",
+    "deleted": "削除",
+    "modified": "変更",
+    "renamed": "名前変更",
+    "type_changed": "種類変更",
+    "unmerged": "競合",
+    "changed": "差分あり"
+  },
   "inline_run": {
     "label": "{{name}} の実行",
     "stop": "停止",

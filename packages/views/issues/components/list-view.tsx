@@ -20,6 +20,8 @@ import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-ki
 import { Virtuoso } from "react-virtuoso";
 import { Button } from "@multica/ui/components/ui/button";
 import type { Issue, IssueStatus, Project } from "@multica/core/types";
+import type { IssueChangedFileCounts } from "@multica/core/issues/changed-files-schema";
+import { useIssueChangedFileCounts } from "../hooks/use-issue-changed-file-counts";
 import { useViewStore } from "@multica/core/issues/stores/view-store-context";
 import { StatusHeading } from "./status-heading";
 import { ListRow, DraggableListRow, rowParity, type ChildProgress } from "./list-row";
@@ -101,6 +103,7 @@ function ListViewImpl({
   const sortBy = useViewStore((s) => s.sortBy);
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
+  const changedFileCounts = useIssueChangedFileCounts(wsId, issues);
   const catalog = useIssueStatuses(wsId);
 
   const disableSorting = sortBy !== "position";
@@ -412,6 +415,7 @@ function ListViewImpl({
               issueIds={columns[statusGroupId(status)] ?? EMPTY_IDS}
               issueMap={issueMapRef.current}
               childProgressMap={childProgressMap}
+              changedFileCounts={changedFileCounts}
               projectMap={projectMap}
               page={statusPagination[status] ?? EMPTY_STATUS_PAGE}
               projectId={projectId}
@@ -466,6 +470,7 @@ function StatusAccordionItem({
   issueIds,
   issueMap,
   childProgressMap,
+  changedFileCounts,
   projectMap,
   page,
   projectId,
@@ -480,6 +485,7 @@ function StatusAccordionItem({
   issueIds: string[];
   issueMap: Map<string, Issue>;
   childProgressMap: Map<string, ChildProgress>;
+  changedFileCounts?: IssueChangedFileCounts;
   projectMap?: Map<string, Project>;
   page: IssueStatusPageState;
   projectId?: string;
@@ -546,6 +552,7 @@ function StatusAccordionItem({
         issue={issue}
         parity={rowParity(index)}
         childProgress={childProgressMap.get(issue.id)}
+        changedFileCount={changedFileCounts?.[issue.id]}
         project={
           issue.project_id && issue.project_id !== projectId
             ? projectMap?.get(issue.project_id)
@@ -558,6 +565,7 @@ function StatusAccordionItem({
         issue={issue}
         parity={rowParity(index)}
         childProgress={childProgressMap.get(issue.id)}
+        changedFileCount={changedFileCounts?.[issue.id]}
         project={
           issue.project_id && issue.project_id !== projectId
             ? projectMap?.get(issue.project_id)

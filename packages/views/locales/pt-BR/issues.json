@@ -6,6 +6,25 @@
     "link_other_instance": "O aplicativo para desktop está conectado a uma instância diferente do Multica.",
     "link_workspace_unavailable": "Este espaço de trabalho não está disponível no aplicativo para desktop."
   },
+  "changed_files": {
+    "title": "Arquivos alterados",
+    "scope": "Alterações nas worktrees de {{issue}} e das subtarefas.",
+    "source": "Origem",
+    "loading": "Carregando...",
+    "empty": "Nenhuma alteração nas worktrees capturadas.",
+    "unavailable": "Nenhuma worktree capturada ainda.",
+    "incomplete": "Algumas alterações podem estar faltando.",
+    "last_capture": "Última captura do runtime.",
+    "patch_unavailable": "Diff linha a linha indisponível para este arquivo.",
+    "added": "Adicionado",
+    "copied": "Copiado",
+    "deleted": "Excluído",
+    "modified": "Modificado",
+    "renamed": "Renomeado",
+    "type_changed": "Tipo alterado",
+    "unmerged": "Em conflito",
+    "changed": "Alterado"
+  },
   "inline_run": {
     "label": "Execução de {{name}}",
     "stop": "Parar",

@@ -12,6 +12,51 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("ApiClient changed files", () => {
+  const client = new ApiClient("https://api.example.test");
+
+  it("loads board counts in bounded batches and ignores unsupported or malformed responses", async () => {
+    const firstId = "01111111-1111-4111-8111-111111111111";
+    const lastId = "02222222-2222-4222-8222-222222222222";
+    const issueIds = [firstId, ...Array.from({ length: 199 }, (_, i) =>
+      `03333333-3333-4333-8333-${String(i).padStart(12, "0")}`), lastId];
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+      status, headers: { "Content-Type": "application/json" },
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json({ [firstId]: { count: 6 } }))
+      .mockResolvedValueOnce(json({ [lastId]: { count: 3, incomplete: true } }))
+      .mockResolvedValueOnce(json({ [firstId]: { count: -1 } }))
+      .mockResolvedValueOnce(json({ error: "method not allowed" }, 405))
+      .mockResolvedValueOnce(json({ error: "not found" }, 404));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(client.listIssueChangedFileCounts(issueIds)).resolves.toEqual({
+      [firstId]: { count: 6, incomplete: false },
+      [lastId]: { count: 3, incomplete: true },
+    });
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).issue_ids)).toEqual([
+      issueIds.slice(0, 200), [lastId],
+    ]);
+    await expect(client.listIssueChangedFileCounts([firstId])).resolves.toEqual({});
+    await expect(client.listIssueChangedFileCounts([firstId])).resolves.toEqual({});
+    await expect(client.listIssueChangedFileCounts([firstId])).resolves.toEqual({});
+  });
+
+  it("falls back when an older server has no endpoint or the response is malformed", async () => {
+    const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+      status, headers: { "Content-Type": "application/json" },
+    });
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(response({ error: "not found" }, 404))
+      .mockResolvedValueOnce(response({ available: true, files: [{ path: "missing-sources" }] }))
+      .mockResolvedValueOnce(response({ path: "new.ts", patch: ["malformed"] })));
+    await expect(client.listIssueChangedFiles("issue-1")).resolves.toEqual({ available: false, incomplete: false, files: [] });
+    await expect(client.listIssueChangedFiles("issue-1")).resolves.toEqual({ available: false, incomplete: false, files: [] });
+    await expect(client.getIssueChangedFilePatch("issue-1", "task-1", "tree-1", "new.ts")).resolves.toBeNull();
+  });
+});
+
 describe("ApiClient status reorder", () => {
   it("opts into built-in ordering and tolerates malformed responses", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ statuses: "invalid" }), {

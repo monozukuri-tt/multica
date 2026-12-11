@@ -35,6 +35,40 @@ export function issueTasksOptions(issueId: string, includeDescendants = false, v
   });
 }
 
+export function issueChangedFileCountsOptions(wsId: string, issueIds: string[], enabled = true) {
+  return queryOptions({
+    queryKey: [...issueKeys.all(wsId), "changed-file-counts", issueIds],
+    queryFn: ({ signal }) => api.listIssueChangedFileCounts(issueIds, signal),
+    enabled: enabled && !!wsId && issueIds.length > 0,
+    placeholderData: (previous, query) => query?.queryKey[1] === wsId ? previous : undefined,
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+  });
+}
+
+export function issueChangedFilesOptions(wsId: string, issueId: string) {
+  return queryOptions({
+    queryKey: [...issueKeys.all(wsId), "changed-files", issueId],
+    queryFn: () => api.listIssueChangedFiles(issueId),
+    enabled: !!wsId && !!issueId,
+    refetchInterval: 15_000,
+    staleTime: 10_000,
+  });
+}
+
+export function issueChangedFilePatchOptions(
+  wsId: string,
+  issueId: string,
+  file: { task_id: string; worktree_id: string; captured_at: string },
+  path: string,
+) {
+  return queryOptions({
+    queryKey: [...issueKeys.all(wsId), "changed-file-patch", issueId, file.task_id, file.worktree_id, path, file.captured_at],
+    queryFn: () => api.getIssueChangedFilePatch(issueId, file.task_id, file.worktree_id, path),
+    staleTime: Infinity,
+  });
+}
+
 export interface IssueSortParam {
   sort_by?: ListIssuesParams["sort_by"];
   sort_direction?: ListIssuesParams["sort_direction"];

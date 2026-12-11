@@ -15,6 +15,7 @@ import { CustomPropertyValueDisplay } from "./pickers/custom-property-picker";
 import { descriptionPreview } from "./description-preview";
 import { formatDateOnly, isPastDateOnly } from "@multica/core/issues/date";
 import { CalendarClock, CalendarDays } from "@multica/ui/icons";
+import type { IssueChangedFileCount } from "@multica/core/issues/changed-files-schema";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { CardControl } from "../../common/card-control";
 import { PropertyIcon } from "../../common/property-icon";
@@ -32,6 +33,7 @@ import { IssueActionsContextMenu } from "../actions";
 import { runConfirmIntent } from "../actions/run-confirm-gate";
 import { LabelChip } from "../../labels/label-chip";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
+import { IssueChangedFileBadge } from "./issue-changed-file-badge";
 import { CustomStatusChip, useIsCustomStatus } from "./custom-status-chip";
 import { IssueBlockedMarker } from "./issue-blockers";
 import { IssueDuplicateOfMarker } from "./issue-duplicates";
@@ -52,11 +54,13 @@ export const BoardCardContent = memo(function BoardCardContent({
   issue,
   editable = false,
   childProgress,
+  changedFileCount,
   project,
 }: {
   issue: Issue;
   editable?: boolean;
   childProgress?: ChildProgress;
+  changedFileCount?: IssueChangedFileCount;
   project?: Project;
 }) {
   const { t } = useT("issues");
@@ -217,7 +221,10 @@ export const BoardCardContent = memo(function BoardCardContent({
           <IssueBlockedMarker issue={issue} />
             <IssueDuplicateOfMarker issue={issue} insideLink />
         </div>
-        <IssueAgentActivityIndicator issueId={issue.id} />
+        <div className="flex shrink-0 items-center gap-2">
+          {changedFileCount && <IssueChangedFileBadge count={changedFileCount} />}
+          <IssueAgentActivityIndicator issueId={issue.id} />
+        </div>
       </div>
 
       {/* Row 2: Title */}
@@ -366,11 +373,13 @@ const animateLayoutChanges: AnimateLayoutChanges = (args) => {
 export const DraggableBoardCard = memo(function DraggableBoardCard({
   issue,
   childProgress,
+  changedFileCount,
   project,
   disableSorting,
 }: {
   issue: Issue;
   childProgress?: ChildProgress;
+  changedFileCount?: IssueChangedFileCount;
   project?: Project;
   disableSorting?: boolean;
 }) {
@@ -434,6 +443,7 @@ export const DraggableBoardCard = memo(function DraggableBoardCard({
             issue={issue}
             editable
             childProgress={childProgress}
+            changedFileCount={changedFileCount}
             project={project}
           />
         </AppLink>

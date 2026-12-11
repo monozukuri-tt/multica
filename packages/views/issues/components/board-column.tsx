@@ -27,6 +27,7 @@ import { useViewStoreApi } from "@multica/core/issues/stores/view-store-context"
 import { useViewBaseline } from "../surface/view-baseline-context";
 import { StatusHeading } from "./status-heading";
 import { DraggableBoardCard } from "./board-card";
+import type { IssueChangedFileCounts } from "@multica/core/issues/changed-files-schema";
 import type { ChildProgress } from "./list-row";
 import { useT } from "../../i18n";
 import { ActorAvatar } from "../../common/actor-avatar";
@@ -106,6 +107,7 @@ export const BoardColumn = memo(function BoardColumn({
   issueIds,
   issueMap,
   childProgressMap,
+  changedFileCounts,
   projectMap,
   totalCount,
   footer,
@@ -117,6 +119,7 @@ export const BoardColumn = memo(function BoardColumn({
   issueIds: string[];
   issueMap: Map<string, Issue>;
   childProgressMap?: Map<string, ChildProgress>;
+  changedFileCounts?: IssueChangedFileCounts;
   projectMap?: Map<string, Project>;
   totalCount?: number;
   footer?: ReactNode;
@@ -196,6 +199,7 @@ export const BoardColumn = memo(function BoardColumn({
       <DraggableBoardCard
         issue={issue}
         childProgress={childProgressMap?.get(issue.id)}
+        changedFileCount={changedFileCounts?.[issue.id]}
         project={
           issue.project_id && issue.project_id !== projectId
             ? projectMap?.get(issue.project_id)

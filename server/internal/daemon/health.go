@@ -124,6 +124,7 @@ type repoCheckoutRequest struct {
 }
 
 type activeRepoCheckoutTask struct {
+	Diffs       *taskWorktreeDiffs
 	WorkspaceID string
 	TaskID      string
 	IssueID     string
@@ -607,6 +608,10 @@ func (d *Daemon) repoCheckoutHandler() http.HandlerFunc {
 			return
 		}
 
+		activeTask.Diffs.add(diffCheckout{
+			dir: result.Path, repository: filepath.Base(result.Path),
+			repositoryID: diffIdentity(req.URL), branch: result.BranchName, base: result.BaseCommit,
+		}, result.Kept != "")
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)
 	}

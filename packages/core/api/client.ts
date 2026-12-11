@@ -1,3 +1,12 @@
+import {
+  IssueChangedFilesSchema,
+  IssueChangedFileCountsSchema,
+  IssueChangedFilePatchSchema,
+  EMPTY_ISSUE_CHANGED_FILES,
+  type IssueChangedFiles,
+  type IssueChangedFileCounts,
+  type IssueChangedFilePatch,
+} from "../issues/changed-files-schema";
 import type { ListWeixinInstallationsResponse, WeixinLogin } from "../types/weixin";
 import type { AccountDeletionPreflight } from "../types/account-deletion";
 import { ListWeixinInstallationsSchema, WeixinLoginSchema, EMPTY_WEIXIN_INSTALLATIONS, INVALID_WEIXIN_LOGIN } from "../weixin/schema";
@@ -6070,6 +6079,52 @@ export class ApiClient {
       IssuePullRequestsResponseSchema,
       EMPTY_ISSUE_PULL_REQUESTS_RESPONSE,
       { endpoint: "GET /api/issues/:id/pull-requests" },
+    );
+  }
+
+  async listIssueChangedFileCounts(issueIds: string[], signal?: AbortSignal): Promise<IssueChangedFileCounts> {
+    // Match the server's request bound for boards with multiple loaded pages.
+    const batchSize = 200;
+    const counts: IssueChangedFileCounts = {};
+    try {
+      for (let start = 0; start < issueIds.length; start += batchSize) {
+        const raw = await this.fetch<unknown>("/api/issues/changed-file-counts", {
+          method: "POST",
+          readOnly: true,
+          body: JSON.stringify({ issue_ids: issueIds.slice(start, start + batchSize) }),
+          signal,
+        });
+        Object.assign(counts, parseWithFallback(raw, IssueChangedFileCountsSchema, {}, {
+          endpoint: "POST /api/issues/changed-file-counts", sensitive: true,
+        }));
+      }
+    } catch (error) {
+      if (!(error instanceof ApiError) || (error.status !== 404 && error.status !== 405)) throw error;
+      return {};
+    }
+    return counts;
+  }
+
+  async listIssueChangedFiles(issueId: string): Promise<IssueChangedFiles> {
+    try {
+      const raw = await this.fetch<unknown>(`/api/issues/${issueId}/changed-files`);
+      return parseWithFallback(
+        raw, IssueChangedFilesSchema, EMPTY_ISSUE_CHANGED_FILES,
+        { endpoint: "GET /api/issues/:id/changed-files", sensitive: true },
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return EMPTY_ISSUE_CHANGED_FILES;
+      throw error;
+    }
+  }
+
+  async getIssueChangedFilePatch(
+    issueId: string, taskId: string, worktreeId: string, path: string,
+  ): Promise<IssueChangedFilePatch | null> {
+    const params = new URLSearchParams({ worktree: worktreeId, path });
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/changed-files/${taskId}?${params}`);
+    return parseWithFallback<IssueChangedFilePatch | null>(
+      raw, IssueChangedFilePatchSchema, null, { endpoint: "GET /api/issues/:id/changed-files/:taskId", sensitive: true },
     );
   }
 

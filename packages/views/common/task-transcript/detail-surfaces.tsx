@@ -24,11 +24,19 @@ type HighlightedSides = Record<"add" | "remove" | "context", string[] | null> | 
  * highlighted as its own block; a side that failed to highlight falls back to
  * plain text for that side only.
  */
-export function renderDiffRows(lines: TraceDiffLine[], highlighted: HighlightedSides) {
+export function renderDiffRows(lines: TraceDiffLine[], highlighted: HighlightedSides, lineNumbers = false) {
+  let before: number | undefined;
+  let after: number | undefined;
   const cursor: Record<"add" | "remove" | "context", number> = { add: 0, remove: 0, context: 0 };
 
   return lines.map((line, index) => {
     if (line.kind === "gap") {
+      if (lineNumbers) {
+        const range = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line.text);
+        before = range ? Number(range[1]) : undefined;
+        after = range ? Number(range[2]) : undefined;
+        return <div key={index} className="bg-muted px-3 text-muted-foreground">{line.text}</div>;
+      }
       return (
         // Transcript events are immutable once persisted, so index is stable.
         <div key={index} className="select-none text-faint-foreground" aria-hidden>
@@ -40,12 +48,15 @@ export function renderDiffRows(lines: TraceDiffLine[], highlighted: HighlightedS
     const kind = line.kind;
     const html = highlighted?.[kind]?.[cursor[kind]];
     cursor[kind] += 1;
+    const beforeNumber = before !== undefined && kind !== "add" ? before++ : undefined;
+    const afterNumber = after !== undefined && kind !== "remove" ? after++ : undefined;
+
 
     return (
       <div
         key={index}
         className={cn(
-          "-mx-1 px-1",
+          lineNumbers ? "px-3" : "-mx-1 px-1",
           kind === "add" && "bg-success/10",
           kind === "remove" && "bg-destructive/10",
           // Only tint the gutter for changed rows; the code itself keeps its
@@ -55,6 +66,12 @@ export function renderDiffRows(lines: TraceDiffLine[], highlighted: HighlightedS
           !html && kind === "context" && "text-muted-foreground",
         )}
       >
+        {lineNumbers && (
+          <span className="mr-3 inline-flex select-none gap-2 text-right tabular-nums text-muted-foreground" aria-hidden>
+            <span className="w-10">{beforeNumber}</span>
+            <span className="w-10">{afterNumber}</span>
+          </span>
+        )}
         <span
           aria-hidden
           className={cn(
@@ -171,10 +188,14 @@ export function PatchDetailSurface({
  * fade/"show all" shell as the text surface so both bodies behave alike inside
  * the virtualized list.
  */
-export function DiffDetailSurface({ lines, path }: { lines: TraceDiffLine[]; path: string }) {
+export function DiffDetailSurface({ lines, path, lineNumbers = false }: {
+  lines: TraceDiffLine[];
+  path: string;
+  lineNumbers?: boolean;
+}) {
   const { t } = useT("agents");
   const [showAll, setShowAll] = useState(false);
-  const isLong = lines.length > 14;
+  const isLong = !lineNumbers && lines.length > 14;
   const added = lines.filter((l) => l.kind === "add").length;
   const removed = lines.filter((l) => l.kind === "remove").length;
 
@@ -206,11 +227,12 @@ export function DiffDetailSurface({ lines, path }: { lines: TraceDiffLine[]; pat
       </div>
       <pre
         className={cn(
-          "transcript-code px-3 pb-3 pt-1 font-mono text-micro whitespace-pre-wrap break-all",
+          "transcript-code font-mono",
+          lineNumbers ? "w-max min-w-full py-2 text-caption whitespace-pre" : "px-3 pb-3 pt-1 text-micro whitespace-pre-wrap break-all",
           isLong && !showAll && "max-h-52 overflow-hidden",
         )}
       >
-        {renderDiffRows(lines, highlighted)}
+        {renderDiffRows(lines, highlighted, lineNumbers)}
       </pre>
       {isLong && !showAll && (
         <div className="absolute inset-x-0 bottom-0 flex h-12 items-end justify-center rounded-b-md bg-gradient-to-b from-transparent to-background">
