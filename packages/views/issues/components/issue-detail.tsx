@@ -1867,20 +1867,11 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     })),
     true,
   ), [timeline]);
-  const questionThreadRootsRef = useRef<ReadonlyMap<string, string>>(new Map());
   const sendQuestionAnswers = useCallback(
-    async (sourceId: string, roundId: string, content: string) => {
-      const rootId = questionThreadRootsRef.current.get(sourceId) ?? sourceId;
-      const answerId = await submitReply(
-        sourceId, content, undefined, undefined, undefined, `multica-question:${sourceId}:${roundId}`,
-      );
-      if (!answerId) return false;
-      const collapse = useCommentCollapseStore.getState();
-      if (!collapse.isCollapsed(id, rootId)) collapse.toggle(id, rootId);
-      scrollToTimelineBottom(answerId);
-      return answerId;
-    },
-    [id, scrollToTimelineBottom, submitReply],
+    (sourceId: string, roundId: string, content: string) => submitReply(
+      sourceId, content, undefined, undefined, undefined, `multica-question:${sourceId}:${roundId}`,
+    ),
+    [submitReply],
   );
   const readerId = guest ? undefined : user?.id;
   const commentReader = useMemo(() => {
@@ -1907,14 +1898,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const enteringRunIds = useNewRunIds(id, commentTasks);
   const previousCommentRuns = useRef(new Map<string, CommentRun[]>());
   const { runs: commentRuns, timeline: displayTimeline, standaloneRuns } = useMemo(() => {
-    const answerIds = new Set<string>();
-    for (const { answerId } of questionRounds.values()) {
-      if (answerId) answerIds.add(answerId);
-    }
-    const next = buildCommentRunView(commentTasks ?? [], timeline, previousCommentRuns.current, answerIds);
+    const next = buildCommentRunView(commentTasks ?? [], timeline, previousCommentRuns.current);
     previousCommentRuns.current = next.runs;
     return next;
-  }, [commentTasks, timeline, questionRounds]);
+  }, [commentTasks, timeline]);
   // Scope entering run IDs per thread and reuse unchanged Sets so a new run in
   // one thread never busts React.memo on sibling CommentCards.
   const prevThreadEnteringRef = useRef(new Map<string, ReadonlySet<string>>());
@@ -2147,7 +2134,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     }
     return map;
   }, [timelineView.threadReplies]);
-  questionThreadRootsRef.current = replyToRoot;
 
   // A deep link to a folded quiet run opens its fold, so the run has a row to land on.
   const highlightRunFoldId = highlightCommentId ? runFoldByTask.get(highlightCommentId) : undefined;

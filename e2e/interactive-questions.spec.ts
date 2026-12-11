@@ -170,25 +170,45 @@ for (const { name, round, roundId, chatRoundId, lettered } of formats) test(`${n
       expect(reply.content).toContain(`[${name === "multica-question" ? question.id : `q${index + 1}`}] ${question.prompt}`);
     }
     const sourceThread = page.locator(`[id="comment-${oldId}"]`);
-    const answerThread = page.locator(`[id="comment-${reply.id}"]`);
-    const expandSource = sourceThread.getByRole("button", { name: "Expand thread" });
-    await expect(expandSource).toBeVisible();
+    const answerReply = sourceThread.locator(`[data-comment-content="${reply.id}"]`);
+    await expect(currentMessage.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
     await expect(card).toBeHidden();
-    await expect(answerThread.getByText("Keep the official app running", { exact: false })).toBeVisible();
+    await expect(answerReply.getByText("Keep the official app running", { exact: false })).toBeVisible();
     expect(issuePosts).toBe(2); // One failed request and one successful retry.
     const replies = await db.query("SELECT id FROM comment WHERE parent_id = $1 AND author_type = 'member'", [sourceId]);
     expect(replies.rows).toEqual([{ id: reply.id }]);
 
     const issueRun = (await claim()).task;
     expect(issueRun).toMatchObject({ agent_id: agentId, trigger_comment_id: reply.id, trigger_author_type: "member", trigger_comment_content: reply.content });
-    await finish(issueRun.id, "Received the six issue answers.");
+    const reviewPrompt = "PR reviewed?";
+    const reviewRound = [
+      "Please review the published pull request.",
+      "",
+      "```multica-question",
+      JSON.stringify({ version: 1, id: "pr-review", questions: [{
+        id: "review",
+        prompt: reviewPrompt,
+        priority: "critical",
+        mode: "single",
+        options: [
+          { id: "approved", label: "Reviewed and approved" },
+          { id: "changes-requested", label: "Reviewed and requested changes" },
+          { id: "not-reviewed", label: "Not reviewed yet" },
+        ],
+      }] }),
+      "```",
+    ].join("\n");
+    await finish(issueRun.id, reviewRound);
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(expandSource).toBeVisible();
-    await expect(answerThread.getByText("Received the six issue answers.", { exact: true })).toBeVisible();
-    await expandSource.press("Enter");
+    await expect(answerReply.getByText("Keep the official app running", { exact: false })).toBeVisible();
     await expect(currentMessage.locator("summary").filter({ hasText: "Answers sent" })).toBeVisible();
     await expect(card).toBeHidden();
+    const review = sourceThread.getByRole("group", { name: `1. ${reviewPrompt}`, exact: true });
+    await expect(review.getByRole("radio", { name: "Reviewed and approved" })).toBeEnabled();
+    if (name === "multica-question") {
+      await sourceThread.screenshot({ path: testInfo.outputPath("pr-review-thread.png"), animations: "disabled" });
+    }
 
     sessionId = (await db.query(
       `INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, explicitly_created_at)
