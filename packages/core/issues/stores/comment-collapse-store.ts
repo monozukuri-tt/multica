@@ -9,6 +9,8 @@ import { defaultStorage } from "../../platform/storage";
  */
 interface CommentCollapseStore {
   collapsedByIssue: Record<string, string[]>;
+  readCommentRevisions: Record<string, number>;
+  markCommentRead: (key: string, revision: number) => void;
   isCollapsed: (issueId: string, commentId: string) => boolean;
   toggle: (issueId: string, commentId: string) => void;
   /** Replace the issue's collapsed set with `commentIds` (fold-all). */
@@ -21,6 +23,11 @@ export const useCommentCollapseStore = create<CommentCollapseStore>()(
   persist(
     (set, get) => ({
       collapsedByIssue: {},
+      readCommentRevisions: {},
+      markCommentRead: (key, revision) =>
+        set((state) => ({
+          readCommentRevisions: { ...state.readCommentRevisions, [key]: revision },
+        })),
       isCollapsed: (issueId, commentId) => {
         const ids = get().collapsedByIssue[issueId];
         return ids ? ids.includes(commentId) : false;

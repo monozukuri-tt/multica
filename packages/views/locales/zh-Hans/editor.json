@@ -264,6 +264,7 @@
     "download": "下载为 .txt"
   },
   "question_round": {
+    "read_message": "已读消息",
     "title": "问题",
     "other": "其他答案",
     "recommendation": "建议：{{answer}}",

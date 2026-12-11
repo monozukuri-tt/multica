@@ -264,6 +264,7 @@
     "download": ".txt로 다운로드"
   },
   "question_round": {
+    "read_message": "읽은 메시지",
     "title": "질문",
     "other": "다른 답변",
     "recommendation": "추천: {{answer}}",

@@ -264,6 +264,7 @@
     "download": ".txt でダウンロード"
   },
   "question_round": {
+    "read_message": "既読メッセージ",
     "title": "質問",
     "other": "その他の回答",
     "recommendation": "推奨：{{answer}}",

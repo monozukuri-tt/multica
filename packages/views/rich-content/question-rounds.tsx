@@ -87,7 +87,13 @@ export function indexQuestionRounds(messages: Iterable<RoundMessage>, isIssue = 
 
 export type SendQuestionAnswers = (sourceId: string, roundId: string, content: string) => Promise<string | boolean>;
 
+type CommentReader = {
+  id: string;
+  repliedAt: ReadonlyMap<string, number>;
+};
+
 type QuestionScope = {
+  commentReader?: CommentReader;
   rounds: ReadonlyMap<string, RoundSource>;
   drafts: Map<string, { body: string; draft: QuestionDraft }>;
   accepted: Set<string>;
@@ -104,8 +110,9 @@ export const sendingQuestionReplies = new Set<string>();
 export function useQuestionScope(
   rounds: ReadonlyMap<string, RoundSource>,
   send?: SendQuestionAnswers,
+  commentReader?: CommentReader,
 ): QuestionScope {
   const { current: drafts } = useRef<QuestionScope["drafts"]>(new Map());
   const { current: accepted } = useRef<QuestionScope["accepted"]>(new Set());
-  return useMemo(() => ({ rounds, drafts, accepted, send }), [rounds, drafts, accepted, send]);
+  return useMemo(() => ({ rounds, drafts, accepted, send, commentReader }), [rounds, drafts, accepted, send, commentReader]);
 }

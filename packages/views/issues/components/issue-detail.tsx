@@ -1873,7 +1873,20 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     ),
     [submitReply],
   );
-  const questionScope = useQuestionScope(questionRounds, user?.id && !guest ? sendQuestionAnswers : undefined);
+  const readerId = guest ? undefined : user?.id;
+  const commentReader = useMemo(() => {
+    if (!readerId) return undefined;
+    const repliedAt = new Map<string, number>();
+    for (const entry of timeline) {
+      if (entry.type === "comment" && !entry.deleted_at && entry.parent_id &&
+          entry.actor_type === "member" && entry.actor_id === readerId) {
+        const at = Date.parse(entry.created_at);
+        if (at >= (repliedAt.get(entry.parent_id) ?? 0)) repliedAt.set(entry.parent_id, at);
+      }
+    }
+    return { id: readerId, repliedAt };
+  }, [readerId, timeline]);
+  const questionScope = useQuestionScope(questionRounds, readerId ? sendQuestionAnswers : undefined, commentReader);
 
   const { data: commentTasks, isLoading: commentTasksLoading } = useQuery({ ...issueTasksOptions(id), enabled: !guest });
   const handoffRound = useMemo(() => latestSquadHandoffRound(timeline), [timeline]);

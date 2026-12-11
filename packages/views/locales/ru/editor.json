@@ -276,6 +276,7 @@
     "download": "Скачать как .txt"
   },
   "question_round": {
+    "read_message": "Прочитанное сообщение",
     "title": "Вопросы",
     "other": "Другой ответ",
     "recommendation": "Рекомендация: {{answer}}",

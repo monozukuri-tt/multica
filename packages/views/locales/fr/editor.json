@@ -268,6 +268,7 @@
     "download": "Télécharger en .txt"
   },
   "question_round": {
+    "read_message": "Message lu",
     "title": "Questions",
     "other": "Autre réponse",
     "recommendation": "Recommandation : {{answer}}",
