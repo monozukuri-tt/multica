@@ -1,6 +1,6 @@
 import { cloneElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import { buildIssueStatusCatalog } from "@multica/core/issue-statuses/queries";
@@ -173,10 +173,10 @@ describe("SidebarIssueList", () => {
       ],
     });
     const working = screen.getByRole("link", { name: /^Issue 1/ });
-    expect(working).toHaveTextContent("Working");
+    expect(within(working).getByRole("img", { name: "Working" })).toBeInTheDocument();
     expect(working.querySelector(".shimmer-text")).not.toBeNull();
     const queued = screen.getByRole("link", { name: /^Issue 3/ });
-    expect(queued).toHaveTextContent("Queued");
+    expect(within(queued).getByRole("img", { name: "Queued" })).toBeInTheDocument();
     expect(queued.querySelector(".shimmer-text")).toBeNull();
     expect(screen.getByRole("link", { name: "Issue 2" }).querySelector("[data-testid=agents]")).toBeNull();
   });
