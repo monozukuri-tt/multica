@@ -13,6 +13,7 @@ import { chatWakeupsOptions } from "@multica/core/chat/queries";
 import { useCancelChatWakeup, useRetryChatWakeup } from "@multica/core/chat/mutations";
 import type { ChatMessage, ChatWakeup } from "@multica/core/types";
 import { useLocale, useT } from "../../i18n";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { CHAT_COLUMN, CHAT_GUTTER } from "./chat-column";
 import { WakeupTimingEditor } from "./chat-wakeup-timing-editor";
 
@@ -181,6 +182,7 @@ function WakeupRow({
   const urgent = isWakeupRunningOut(wakeup, now);
   const active = wakeup.status === "active";
   const report = wakeupReportState(wakeup);
+  const status = active ? "waiting" : report === "failed" ? "action" : report;
   const failure = text.failure(wakeup);
   const details = [text.kind(wakeup), text.timing(wakeup, now), text.nextCheck(wakeup, now)].filter(Boolean);
   const isEditing = editing && active;
@@ -192,17 +194,18 @@ function WakeupRow({
       className={cn("rounded-md px-2 py-1.5 transition-colors", isEditing && "bg-surface-hover")}
     >
       <div className="flex min-w-0 items-start gap-2">
-        <AlarmClock
-          aria-hidden
-          className={cn("mt-0.5 size-3.5 shrink-0", active ? "text-brand" : "text-faint-foreground")}
-        />
+        {status ? (
+          <WorkStatusIcon status={status} className="mt-0.5" />
+        ) : (
+          <AlarmClock aria-hidden className="mt-0.5 size-3.5 shrink-0 text-faint-foreground" />
+        )}
         <div className="min-w-0 flex-1">
           <div className={cn("truncate text-body", !active && "text-muted-foreground")}>{wakeup.title}</div>
           <div
             className={cn(
               "text-caption text-muted-foreground",
-              urgent && "text-warning",
-              report === "failed" && "text-destructive",
+              status && workStatusTone[status],
+              urgent && "font-medium text-foreground",
             )}
           >
             {active ? details.join(" · ") : text.status(wakeup)}
@@ -308,10 +311,7 @@ export function ChatWakeupStrip({ sessionId, wakeups }: { sessionId: string | nu
       <div
         className={cn(
           CHAT_COLUMN,
-          "flex min-w-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-caption ring-1",
-          urgent
-            ? "bg-amber-50 text-amber-900 ring-amber-200/60 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/40"
-            : "bg-surface text-muted-foreground ring-surface-border",
+          "flex min-w-0 items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 text-caption text-muted-foreground ring-1 ring-surface-border",
         )}
       >
         <Popover open={open} onOpenChange={setOpen}>
@@ -319,11 +319,11 @@ export function ChatWakeupStrip({ sessionId, wakeups }: { sessionId: string | nu
             aria-label={label}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-sm py-0.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-brand"
           >
-            <AlarmClock aria-hidden className={cn("size-3.5 shrink-0", !urgent && "text-brand")} />
+            <WorkStatusIcon status="waiting" />
             <span className="min-w-0 truncate">
               {text.t(($) => $.wakeup.strip_waiting, { title: head.title })}
             </span>
-            <span className="shrink-0">· {text.timing(head, now)}</span>
+            <span className={cn("shrink-0", urgent && "font-medium text-foreground")}>· {text.timing(head, now)}</span>
             {active.length > 1 && (
               <span className="shrink-0 rounded-sm bg-muted px-1 text-foreground">+{active.length - 1}</span>
             )}
@@ -359,7 +359,7 @@ export function ChatWakeupHeaderButton({ sessionId, wakeups }: { sessionId: stri
         aria-label={label}
         className="flex h-7 items-center gap-1 rounded-md px-1.5 text-caption text-muted-foreground outline-none transition-colors hover:bg-accent data-[popup-open]:bg-accent focus-visible:ring-1 focus-visible:ring-brand"
       >
-        <AlarmClock aria-hidden className={cn("size-3.5", activeCount > 0 && "text-brand")} />
+        <AlarmClock aria-hidden className="size-3.5" />
         {activeCount > 0 && <span>{activeCount}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" side="bottom" sideOffset={6} aria-label={label} className={PANEL_CLASS}>
@@ -403,22 +403,27 @@ export function ChatWakeupCards({ wakeups }: { wakeups: ChatWakeup[] }) {
       {wakeups.map((w) => {
         const active = w.status === "active";
         const urgent = isWakeupRunningOut(w, now);
-        const failed = wakeupReportState(w) === "failed";
+        const report = wakeupReportState(w);
+        const status = active ? "waiting" : report === "failed" ? "action" : report;
         return (
           <div
             key={w.id}
             className="flex min-w-0 items-center gap-2 rounded-md border border-surface-border bg-surface px-2.5 py-1.5 text-caption"
           >
-            <AlarmClock aria-hidden className={cn("size-3.5 shrink-0", active ? "text-brand" : "text-faint-foreground")} />
+            {status ? (
+              <WorkStatusIcon status={status} />
+            ) : (
+              <AlarmClock aria-hidden className="size-3.5 shrink-0 text-faint-foreground" />
+            )}
             <span className="min-w-0 flex-1 truncate">
               {text.t(($) => $.wakeup.card, { title: w.title })}
             </span>
             <span
-              className={cn("shrink-0 text-muted-foreground", urgent && "text-warning", failed && "text-destructive")}
+              className={cn("shrink-0", workStatusTone[status ?? "waiting"], urgent && "font-medium text-foreground")}
             >
               {active ? text.timing(w, now) : text.status(w)}
             </span>
-            {failed && <RetryButton wakeup={w} sessionId={w.chat_session_id} />}
+            {report === "failed" && <RetryButton wakeup={w} sessionId={w.chat_session_id} />}
           </div>
         );
       })}

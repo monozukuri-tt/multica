@@ -56,14 +56,6 @@ export function AgentPresenceIndicator({
   const showWorkingCount = !hideCounts && isWorking;
   const showQueuedCount = !hideCounts && isQueued;
   const showQueueBadge = showWorkingCount && detail.queuedCount > 0;
-  // Queued's amber comes from workloadConfig as the *severe* tone — meant
-  // for "stuck on offline runtime", which is the dominant cause. But on a
-  // healthy runtime, queued is just a brief race between enqueue and the
-  // daemon's claim, and amber there reads as a warning that isn't there.
-  // Compose with availability: online ⇒ muted (transient), otherwise ⇒
-  // keep amber (genuine stuck signal).
-  const queuedTone =
-    detail.availability === "online" ? "text-muted-foreground" : wl.textClass;
 
   if (compact) {
     return (
@@ -93,11 +85,8 @@ export function AgentPresenceIndicator({
       {detail.availability !== "archived" && (
       <span className="inline-flex items-center gap-1">
         <span className="text-caption text-muted-foreground">·</span>
-        <span
-          className={`text-caption ${
-            isQueued ? queuedTone : wl.textClass
-          }`}
-        >
+        {(isWorking || isQueued) && <wl.icon aria-hidden className={`size-3 shrink-0 ${wl.textClass}`} />}
+        <span className={`text-caption ${wl.textClass}`}>
           {workloadLabel}
         </span>
         {showWorkingCount && (

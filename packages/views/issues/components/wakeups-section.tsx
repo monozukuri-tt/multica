@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
+import { cn } from "@multica/ui/lib/utils";
+
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "./issue-sidebar-section";
 
 import { useState } from "react";
@@ -203,7 +206,7 @@ function WakeupRow({
               {text.summary(wakeup, closed, agentAssumed)}
             </span>
             {showRunState && (
-              <span className="block text-muted-foreground">
+              <span className={cn("block text-muted-foreground", status === "running" && workStatusTone.running)}>
                 {t(
                   ($) =>
                     activeRun || wakeup.mode === "once"
@@ -218,9 +221,15 @@ function WakeupRow({
                 {t(($) => $.wakeups.stopped_running)}
               </span>
             )}
-            {paused && <span className="block text-warning">{paused}</span>}
+            {paused && (
+              <span className={cn("flex items-center gap-1", workStatusTone.action)}>
+                <WorkStatusIcon status="action" className="size-3" />
+                {paused}
+              </span>
+            )}
             {wakeup.last_error && (
-              <span className="block text-destructive">
+              <span className={cn("flex items-center gap-1", workStatusTone.action)}>
+                <WorkStatusIcon status="action" className="size-3" />
                 {t(($) => $.wakeups.needs_attention)}
               </span>
             )}
@@ -252,7 +261,7 @@ function WakeupRow({
           )}
           {fires && <p className="text-caption text-muted-foreground">{fires}</p>}
           {paused && (
-            <p className="break-words text-caption text-warning">
+            <p className={cn("break-words text-caption", workStatusTone.action)}>
               {paused} · {t(($) => $.wakeups.paused.hint)}
             </p>
           )}

@@ -417,9 +417,8 @@ export function isTaskMessageTimelineHeld(
 }
 
 /**
- * Aggregate of in-flight chat tasks for the current user in this workspace.
- * Drives the FAB "running" indicator while the chat window is minimised —
- * no per-session query is active then, so we need this roll-up.
+ * In-flight chat tasks for the current user in this workspace. The chat
+ * surfaces use each task's status to distinguish waiting from running.
  */
 export function pendingChatTasksOptions(wsId: string) {
   return queryOptions({
@@ -431,9 +430,8 @@ export function pendingChatTasksOptions(wsId: string) {
 
 /**
  * Boolean "is any chat task running for me right now" — the cheap sibling of
- * pendingChatTasksOptions. The FAB uses this (with `enabled: !isOpen`) so the
- * minimised chat button never fetches or holds the full task list; the
- * detailed list is reserved for the open ChatWindow (history + stop flows).
+ * pendingChatTasksOptions. The FAB uses this to skip the detailed list while
+ * idle, then reads the list when it needs to show waiting or running.
  * Both caches are kept in sync by the task-lifecycle WS handlers.
  */
 export function hasPendingChatTasksOptions(wsId: string) {

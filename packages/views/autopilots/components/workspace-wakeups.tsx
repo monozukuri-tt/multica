@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
+
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { AlarmClock, Bell, Clock3, AlertCircle, ListChecks, TriangleAlert } from "@multica/ui/icons";
@@ -168,16 +170,20 @@ function EndsCell({ row }: { row: WorkspaceWakeup }) {
     : (text.paused(row) ?? text.state(row, row.issue_closed));
   return (
     <span
-      className={cn("flex min-w-0 items-center gap-1.5", row.paused_reason && "text-warning")}
+      className={cn("flex min-w-0 items-center gap-1.5", row.paused_reason && workStatusTone.action)}
       title={
         row.next_fire_at && row.enabled
           ? `${new Date(row.next_fire_at).toLocaleString(locale, { timeZone: viewTZ })} · ${viewTZ}`
           : undefined
       }
     >
+      {row.paused_reason && <WorkStatusIcon status="action" />}
       <span className="truncate">{ends}</span>
       {row.last_error && (
-        <span className="shrink-0 text-destructive">{ti(($) => $.wakeups.needs_attention)}</span>
+        <span className={cn("inline-flex shrink-0 items-center gap-1", workStatusTone.action)}>
+          {!row.paused_reason && <WorkStatusIcon status="action" />}
+          {ti(($) => $.wakeups.needs_attention)}
+        </span>
       )}
     </span>
   );
@@ -190,14 +196,15 @@ function RunsCell({ row }: { row: WorkspaceWakeup }) {
   const text = useWakeupText();
   const status = row.task?.status;
   const active = isActiveWakeupRun(status);
+  const workStatus = status === "running" ? "running" : "waiting";
   return (
     <span className="flex min-w-0 items-center gap-1 tabular-nums">
       <span className="text-foreground">{row.runs_7d}</span>
       {row.task && active && (
         <>
-          <span aria-hidden="true">·</span>
+          <WorkStatusIcon status={workStatus} className="size-3" />
           <span
-            className="truncate text-primary"
+            className={cn("truncate", workStatusTone[workStatus])}
             title={row.active_runs > 1 ? t(($) => $.wakeups.active_runs, { count: row.active_runs }) : undefined}
           >
             {text.runState(status)}

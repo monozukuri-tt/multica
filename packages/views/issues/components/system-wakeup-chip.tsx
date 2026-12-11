@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
+
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, BellOff, Pencil } from "@multica/ui/icons";
@@ -102,12 +104,14 @@ function SystemWakeupChip({
             aria-busy={update.isPending}
             className={cn(
               "inline-flex h-6 min-w-0 shrink items-center gap-1 rounded-md px-1.5 text-caption transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-accent",
-              paused ? "text-warning" : "text-muted-foreground",
+              paused ? workStatusTone.action : workStatusTone.waiting,
             )}
           />
         }
       >
-        {rule.enabled ? (
+        {paused ? (
+          <WorkStatusIcon status="action" label={paused} />
+        ) : rule.enabled ? (
           <Bell className="size-3.5 shrink-0" aria-hidden="true" />
         ) : (
           <BellOff className="size-3.5 shrink-0 text-faint-foreground" aria-hidden="true" />
@@ -119,7 +123,7 @@ function SystemWakeupChip({
           <PopoverTitle className="flex-1">{title}</PopoverTitle>
           <SystemBadge />
         </div>
-        {paused && <p className="break-words text-caption text-warning">{paused}</p>}
+        {paused && <p className="break-words text-caption text-action-required">{paused}</p>}
         {blocked && <p className="break-words text-caption text-muted-foreground">{blocked}</p>}
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-caption">
           <dt className="text-muted-foreground">{t(($) => $.wakeups.system.target_title)}</dt>

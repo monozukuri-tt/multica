@@ -43,7 +43,8 @@ import type { InboxItem, SnoozedInboxIssue } from "@multica/core/types";
 import { AppLink, useNavigation } from "../../navigation";
 import { useLocale, useT } from "../../i18n";
 import { INBOX_TYPE_ICONS } from "../../inbox/components/inbox-filter-options";
-import { getInboxDisplayTitle, inboxRowHref, isAutopilotQuotaNotice } from "../../inbox/components/inbox-display";
+import { getInboxDisplayTitle, inboxRowHref, isAutopilotQuotaNotice, isInboxActionRequest } from "../../inbox/components/inbox-display";
+import { WorkStatusIcon } from "../../common/work-status-icon";
 import { inboxTabFromParam, inboxTabHref, type InboxTab, type InboxView } from "../../inbox/components/inbox-view";
 import { InboxTabs } from "../../inbox/components/inbox-tabs";
 import { InboxArchiveAllDialog } from "../../inbox/components/inbox-archive-all-dialog";
@@ -1021,6 +1022,11 @@ const InboxRow = memo(function InboxRow({
     </span>
   );
   const statusText = status && <span className="sr-only">, {statusLabelOf(status)}</span>;
+  const actionIcon = !settled && isInboxActionRequest(item) && (
+    <span title={typeLabels[item.type]} className="flex shrink-0">
+      <WorkStatusIcon status="action" label={typeLabels[item.type]} />
+    </span>
+  );
   const titleText = (
     <ShimmerText
       active={running}
@@ -1102,6 +1108,7 @@ const InboxRow = memo(function InboxRow({
           >
             {compact ? (
               <>
+                {actionIcon}
                 {titleText}
                 {statusText}
                 {agentBadge}
@@ -1123,6 +1130,7 @@ const InboxRow = memo(function InboxRow({
             ) : (
               <>
                 <span className="flex min-w-0 items-center gap-2 leading-5">
+                  {actionIcon}
                   {titleText}
                   {statusText}
                   {agentBadge || time}

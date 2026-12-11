@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  Zap, Play, Clock, Plus, Trash2, CheckCircle2, XCircle, Loader2, Pencil,
+  Activity, Zap, Play, Clock, Plus, Trash2, CheckCircle2, XCircle, Loader2, Pencil,
   Ban, ChevronDown, ChevronRight, MoreHorizontal, Link2, ArrowUpRight, FilePlus2,
   Webhook, RotateCw, Server, FileQuestion, FileText, Square, Archive,
 } from "@multica/ui/icons";
@@ -130,9 +130,9 @@ const OUTPUT_MODE_ICONS: Record<AutopilotExecutionMode, typeof FilePlus2> = {
 // trigger's own timezone.
 type RunStatus = "issue_created" | "running" | "skipped" | "completed" | "failed";
 
-const RUN_VISUAL: Record<RunStatus, { color: string; icon: typeof CheckCircle2; spin?: boolean }> = {
-  issue_created: { color: "text-info", icon: Clock },
-  running: { color: "text-info", icon: Loader2, spin: true },
+const RUN_VISUAL: Record<RunStatus, { color: string; icon: typeof CheckCircle2 }> = {
+  issue_created: { color: "text-muted-foreground", icon: Clock },
+  running: { color: "text-info", icon: Activity },
   // `skipped` (admission check found the assignee runtime offline,
   // MUL-1899) is muted so it doesn't read as a failure-ratio inflator.
   // The row still shows failure_reason which carries the skip context.
@@ -237,7 +237,7 @@ function RunRow({
   const content = (
     <>
       <span className="flex shrink-0" title={statusLabel}>
-        <StatusIcon aria-hidden="true" className={cn("size-4", visual.color, visual.spin && "animate-spin")} />
+        <StatusIcon aria-hidden="true" className={cn("size-4", visual.color)} />
         <span className="sr-only">{statusLabel}</span>
       </span>
       <span className="w-28 shrink-0 text-caption tabular-nums text-muted-foreground">

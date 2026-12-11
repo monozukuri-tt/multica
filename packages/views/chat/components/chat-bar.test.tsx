@@ -66,13 +66,16 @@ function session(id: string, minute: number, overrides: Partial<ChatSession> = {
   };
 }
 
-function renderBar(sessions: ChatSession[], running: string[] = []) {
+function renderBar(sessions: ChatSession[], running: string[] = [], queued: string[] = []) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   qc.setQueryData(chatSessionsOptions(WS).queryKey, sessions);
   qc.setQueryData(pendingChatTasksOptions(WS).queryKey, {
-    tasks: running.map((id) => ({ task_id: `task-${id}`, status: "running", chat_session_id: id })),
+    tasks: [
+      ...running.map((id) => ({ task_id: `task-${id}`, status: "running", chat_session_id: id })),
+      ...queued.map((id) => ({ task_id: `task-${id}`, status: "queued", chat_session_id: id })),
+    ],
   });
   return renderWithI18n(
     <QueryClientProvider client={qc}>
@@ -105,6 +108,13 @@ describe("ChatBar", () => {
     expect(screen.getByRole("button", { name: "Billing progress, Running" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Weekly report, Unread" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Read and done/ })).not.toBeInTheDocument();
+  });
+
+  it("distinguishes a waiting chip from a running chip", () => {
+    renderBar(SESSIONS, [SESSIONS[1]!.id], [SESSIONS[0]!.id]);
+
+    expect(screen.getByRole("button", { name: "Read and done, Queued" }).querySelector("svg.icon-hourglass")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Billing progress, Running" }).querySelector("svg.icon-activity")).toBeInTheDocument();
   });
 
   it("opens the chat window on the chip's chat, with that chat's agent", () => {

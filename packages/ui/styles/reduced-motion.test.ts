@@ -207,7 +207,6 @@ describe("base.css under the system reduced-motion setting", () => {
         ".animate-chat-enter-fade",
         ".animate-chat-enter-next",
         ".animate-chat-enter-prev",
-        ".animate-chat-impulse",
         ".animate-inbox-enter-fade",
         ".animate-inbox-enter-next",
         ".animate-inbox-enter-prev",

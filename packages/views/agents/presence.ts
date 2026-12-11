@@ -1,14 +1,15 @@
 import {
-  AlertCircle,
+  Activity,
   Archive,
+  Circle,
   CircleDot,
   CircleSlash,
-  Clock,
-  Loader2,
+  Hourglass,
   PlugZap,
   type IconComponent,
 } from "@multica/ui/icons";
 import type { AgentAvailability, Workload } from "@multica/core/agents";
+import { workStatusTone } from "../common/work-status-icon";
 
 // Visual mapping for the two presence dimensions, kept in matching shape
 // so consumers can pick which to render. The two are independent — the
@@ -23,11 +24,8 @@ import type { AgentAvailability, Workload } from "@multica/core/agents";
 //     offline   → muted-foreground (gray)
 //
 //   WORKLOAD (drives the optional workload chip on focused surfaces):
-//     working   → brand           (blue)  has activity
-//     queued    → warning         (amber) anomaly: nothing running but tasks
-//                                          waiting (typically stuck on offline
-//                                          runtime; brief flash on online is
-//                                          a harmless race)
+//     working   → info            (blue)  has activity
+//     queued    → muted           (gray)  waiting for a runtime or capacity
 //     idle      → muted           (gray)  nothing on the plate
 //
 // `failed` / `completed` / `cancelled` deliberately have no top-level visual
@@ -91,19 +89,16 @@ export interface WorkloadVisual {
 
 export const workloadConfig: Record<Workload, WorkloadVisual> = {
   working: {
-    textClass: "text-brand",
-    icon: Loader2,
+    textClass: workStatusTone.running,
+    icon: Activity,
   },
   queued: {
-    // Amber chip: nothing running but tasks waiting. On an offline runtime
-    // this is the "stuck" signal we explicitly surface (replacing the old
-    // misleading "Running 0/N +Mq" copy).
-    textClass: "text-warning",
-    icon: Clock,
+    textClass: workStatusTone.waiting,
+    icon: Hourglass,
   },
   idle: {
     textClass: "text-muted-foreground",
-    icon: AlertCircle,
+    icon: Circle,
   },
 };
 

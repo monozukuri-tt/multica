@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ShimmerText } from "@multica/ui/components/common/shimmer-text";
-import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
+import { cn } from "@multica/ui/lib/utils";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import type { AgentAvailability } from "@multica/core/agents";
 import type { ChatPendingTask, TaskMessagePayload } from "@multica/core/types";
 import { formatElapsedSecs } from "../lib/format";
@@ -98,6 +99,7 @@ export function pickStageKeys(
   }
   if (status === "queued") return { stageKey: "queued" };
   if (status === "dispatched") return { stageKey: "starting_up" };
+  if (status !== "running") return { stageKey: "queued" };
 
   // running: latest meaningful message decides the label.
   let latest: TaskMessagePayload | null = null;
@@ -206,20 +208,19 @@ export function TaskStatusPill({
     availability,
     status === "waiting_local_directory" ? pendingTask.wait_reason : undefined,
   );
+  const workStatus = status === "running" ? "running" : "waiting";
 
   return (
     <div
-      className="flex items-center gap-1.5 px-1 text-caption text-muted-foreground"
+      className={cn("flex items-center gap-1.5 px-1 text-caption", workStatusTone[workStatus])}
       aria-live="polite"
     >
-      {!stage.static && (
-        <MulticaIcon mode="think" size={16} />
-      )}
+      <WorkStatusIcon status={workStatus} className="size-4" />
       <span className="truncate">
-        <ShimmerText active={!stage.static}>
+        <ShimmerText active={workStatus === "running" && !stage.static} className="[--shimmer-text-base:var(--info)]">
           {stage.label}
         </ShimmerText>
-        <span className="opacity-70 tabular-nums"> · {formatElapsedSecs(elapsedSecs)}</span>
+        <span className="tabular-nums text-muted-foreground"> · {formatElapsedSecs(elapsedSecs)}</span>
       </span>
     </div>
   );

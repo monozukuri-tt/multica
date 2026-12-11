@@ -3,20 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlarmClock,
   Archive,
   ArchiveRestore,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Link2,
-  Loader2,
   Pencil,
   Pin,
   PinOff,
   Square,
   Trash2,
 } from "@multica/ui/icons";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { cn } from "@multica/ui/lib/utils";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { toast } from "sonner";
@@ -329,10 +327,7 @@ export function ChatThreadList({
     const agent = agentById.get(session.agent_id) ?? null;
     const agentName = agent?.name.trim() || null;
     const pendingTask = pendingTaskBySessionId.get(session.id);
-    const isRunning = !!pendingTask;
-    // Only "offline" (definitively long-offline) downgrades typing → waiting.
-    // Unknown/loading presence keeps the optimistic "typing…" so we never
-    // suppress it just because presence data hasn't landed yet.
+    const isRunning = pendingTask?.status === "running";
     const agentOffline = agent
       ? presence.byAgent.get(agent.id)?.availability === "offline"
       : false;
@@ -347,22 +342,19 @@ export function ChatThreadList({
       ? formatChatTime(last.created_at, locale)
       : formatChatTime(session.updated_at, locale);
 
-    // The second line: typing/waiting → failed → preview.
     let previewNode: React.ReactNode;
-    if (isRunning && agentOffline) {
-      // Task is queued but the agent is offline — it will run once the agent
-      // is back. Show a static "waiting", not an animated "typing".
+    if (pendingTask) {
+      const status = isRunning ? "running" : "waiting";
       previewNode = (
-        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <Clock className="size-3 shrink-0" />
-          <span className="truncate">{t(($) => $.list.waiting)}</span>
-        </span>
-      );
-    } else if (isRunning) {
-      previewNode = (
-        <span className="flex min-w-0 items-center gap-1.5 text-emerald-500">
-          <Loader2 className="size-3 shrink-0 animate-spin" />
-          <span className="truncate">{t(($) => $.list.typing)}</span>
+        <span className={cn("flex min-w-0 items-center gap-1.5", workStatusTone[status])}>
+          <WorkStatusIcon status={status} className="size-3" />
+          <span className="truncate">
+            {isRunning
+              ? t(($) => $.session_history.row_subtitle.working)
+              : agentOffline
+                ? t(($) => $.list.waiting)
+                : t(($) => $.status_pill.stages.queued)}
+          </span>
         </span>
       );
     } else if (last?.failure_reason) {
@@ -474,9 +466,10 @@ export function ChatThreadList({
               />
             )}
             {waitingSessionIds.has(session.id) && (
-              <AlarmClock
-                aria-label={t(($) => $.list.wakeup_active)}
-                className="size-3 shrink-0 text-brand"
+              <WorkStatusIcon
+                status="waiting"
+                label={t(($) => $.list.wakeup_active)}
+                className="size-3"
               />
             )}
             {isRenaming ? (
