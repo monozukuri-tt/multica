@@ -1,8 +1,10 @@
 import type { ChatSession } from "@multica/core/types";
 
+export type ChatWorkStatus = "waiting" | "running";
+
 export interface ChatBarSession {
   session: ChatSession;
-  running: boolean;
+  workStatus: ChatWorkStatus | undefined;
   unread: boolean;
   /** The chat window is open on this session. */
   open: boolean;
@@ -20,7 +22,7 @@ export function chatActivity(session: ChatSession): string {
 
 /**
  * Which chats the bottom bar shows. A chat gets a chip when it needs watching
- * (a task is running, or a reply is unread) or was opened in the quick-chat
+ * (a task is pending, or a reply is unread) or was opened in the quick-chat
  * window, and keeps it until the chip is closed. A closed chip comes back
  * when its chat moves again, or is opened again.
  *
@@ -31,14 +33,14 @@ export function chatActivity(session: ChatSession): string {
  */
 export function selectChatBarSessions({
   sessions,
-  runningSessionIds,
+  workStatusBySession,
   openSessionId,
   kept,
   dismissed,
   maxVisible,
 }: {
   sessions: ChatSession[];
-  runningSessionIds: ReadonlySet<string>;
+  workStatusBySession: ReadonlyMap<string, ChatWorkStatus>;
   /** The session the open window shows; null while the window is closed. */
   openSessionId: string | null;
   /** Chats opened in the quick-chat window. */
@@ -51,14 +53,14 @@ export function selectChatBarSessions({
     .filter((session) => session.status !== "archived")
     .map((session) => ({
       session,
-      running: runningSessionIds.has(session.id),
+      workStatus: workStatusBySession.get(session.id),
       unread: session.has_unread,
       open: session.id === openSessionId,
     }))
     .filter(
       (item) =>
         item.open ||
-        ((item.running || item.unread || kept.includes(item.session.id)) &&
+        ((item.workStatus || item.unread || kept.includes(item.session.id)) &&
           dismissed[item.session.id] !== chatActivity(item.session)),
     )
     .sort(

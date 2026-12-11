@@ -78,6 +78,24 @@ export function isQuotaNotice(type: InboxItem["type"]): boolean {
   return type === "autopilot_quota_exceeded" || type === "app_tool_calls_quota_exceeded";
 }
 
+export function isInboxActionRequest(item: Pick<InboxItem, "type" | "archived" | "read" | "details">): boolean {
+  if (item.archived || item.read) return false;
+  switch (item.type) {
+    case "app_action_requested":
+    case "app_action_reminder":
+    case "app_connect_requested": {
+      const expiry = item.details?.expires_at;
+      return (!item.details?.status || item.details.status === "pending") &&
+        (!expiry || Date.parse(expiry) > Date.now());
+    }
+    case "review_requested":
+    case "agent_blocked":
+      return true;
+    default:
+      return false;
+  }
+}
+
 export function getQuickCreateOutcomeDetail(item: InboxItem): string {
   const details = item.details ?? {};
   return singleLine(details.error) || singleLine(item.body);

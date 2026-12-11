@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { AlertCircle, Brain, Check, ChevronRight, CirclePause, Clock3, CornerDownRight, Loader2, MessageSquare, RotateCcw, ScrollText, Square, Terminal } from "@multica/ui/icons";
+import { AlertCircle, Brain, Check, ChevronRight, CornerDownRight, Loader2, MessageSquare, RotateCcw, ScrollText, Square, Terminal } from "@multica/ui/icons";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -252,9 +253,10 @@ export function InlineCommentRun({ run, className, viewState, showIdentity = fal
         </>}
         <span className={cn("flex min-w-0 items-center gap-1.5 whitespace-nowrap",
           outcomeIsContent ? "text-body text-foreground" : "max-w-[50%] shrink-0 text-label text-muted-foreground",
+          needsAction && workStatusTone.action,
           showProgress && "sr-only")}
           role="status" data-run-status>
-          <TaskStatusIcon status={cancelled ? "cancelled" : task.status} />
+          {needsAction ? <WorkStatusIcon status="action" /> : <TaskStatusIcon status={cancelled ? "cancelled" : task.status} />}
           {rawError && rawError !== statusText && !needsAction ? <Tooltip>
             <TooltipTrigger render={<span className="truncate">{statusText}</span>} />
             <TooltipContent side="top" className="flex-col items-start">
@@ -437,16 +439,13 @@ function InlineStep({ row, live, formatText }: { row: TraceRow; live: boolean; f
 }
 
 function RunActivityIndicator({ status, animate }: { status: AgentTask["status"]; animate: boolean }) {
-  if (status === "running" || status === "dispatched") {
+  if (status === "running") {
     return <Loader2 aria-hidden data-run-loading-indicator className={cn(
       "size-3.5 shrink-0 stroke-[2.25] text-info",
       animate && "motion-safe:animate-spin motion-safe:[animation-duration:900ms]",
     )} />;
   }
-  if (status === "waiting_local_directory") {
-    return <CirclePause aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
-  }
-  return <Clock3 aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
+  return <WorkStatusIcon status="waiting" />;
 }
 
 function RunActivitySummary({ summary }: { summary: string }) {

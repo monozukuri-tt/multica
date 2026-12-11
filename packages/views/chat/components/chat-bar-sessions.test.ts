@@ -24,7 +24,7 @@ function select(
   input: Partial<Parameters<typeof selectChatBarSessions>[0]> & { sessions: ChatSession[] },
 ) {
   return selectChatBarSessions({
-    runningSessionIds: new Set(),
+    workStatusBySession: new Map(),
     openSessionId: null,
     kept: [],
     dismissed: {},
@@ -34,24 +34,26 @@ function select(
 }
 
 describe("selectChatBarSessions", () => {
-  it("keeps only chats that are running, unread or open", () => {
+  it("keeps only chats that are running, waiting, unread or open", () => {
     const { visible, overflow } = select({
       sessions: [
         session("idle", 1),
         session("running", 2),
+        session("waiting", 2),
         session("unread", 3, { has_unread: true }),
         session("open", 4),
       ],
-      runningSessionIds: new Set(["running"]),
+      workStatusBySession: new Map([["running", "running"], ["waiting", "waiting"]]),
       openSessionId: "open",
       maxVisible: 4,
     });
 
-    expect(ids(visible)).toEqual(["open", "unread", "running"]);
-    expect(visible.map((item) => [item.running, item.unread, item.open])).toEqual([
-      [false, false, true],
-      [false, true, false],
-      [true, false, false],
+    expect(ids(visible)).toEqual(["open", "unread", "running", "waiting"]);
+    expect(visible.map((item) => [item.workStatus, item.unread, item.open])).toEqual([
+      [undefined, false, true],
+      [undefined, true, false],
+      ["running", false, false],
+      ["waiting", false, false],
     ]);
     expect(overflow).toEqual([]);
   });
@@ -97,7 +99,7 @@ describe("selectChatBarSessions", () => {
         session("archived-unread", 1, { status: "archived", has_unread: true }),
         session("archived-running", 2, { status: "archived" }),
       ],
-      runningSessionIds: new Set(["archived-running"]),
+      workStatusBySession: new Map([["archived-running", "running"]]),
       openSessionId: null,
       maxVisible: 4,
     });
@@ -114,7 +116,7 @@ describe("selectChatBarSessions", () => {
         }),
         session("newer", 2, { has_unread: true }),
       ],
-      runningSessionIds: new Set(),
+      workStatusBySession: new Map(),
       openSessionId: null,
       maxVisible: 4,
     });
@@ -125,7 +127,7 @@ describe("selectChatBarSessions", () => {
   it("puts what does not fit into the overflow", () => {
     const { visible, overflow } = select({
       sessions: [1, 2, 3, 4].map((n) => session(`s${n}`, n, { has_unread: true })),
-      runningSessionIds: new Set(),
+      workStatusBySession: new Map(),
       openSessionId: null,
       maxVisible: 2,
     });
@@ -137,7 +139,7 @@ describe("selectChatBarSessions", () => {
   it("brings the open chat out of the overflow, because the window opens above its chip", () => {
     const { visible, overflow } = select({
       sessions: [1, 2, 3, 4].map((n) => session(`s${n}`, n, { has_unread: true })),
-      runningSessionIds: new Set(),
+      workStatusBySession: new Map(),
       openSessionId: "s1",
       maxVisible: 2,
     });
@@ -149,7 +151,7 @@ describe("selectChatBarSessions", () => {
   it("always has room for one chip", () => {
     const { visible } = select({
       sessions: [session("only", 1, { has_unread: true })],
-      runningSessionIds: new Set(),
+      workStatusBySession: new Map(),
       openSessionId: null,
       maxVisible: 0,
     });

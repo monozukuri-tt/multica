@@ -6,6 +6,7 @@ import {
   getInboxDisplayTitle,
   getQuickCreateOutcomeDetail,
   inboxRowHref,
+  isInboxActionRequest,
   isAutopilotQuotaNotice,
   isQuickCreateOutcome,
   isQuotaNotice,
@@ -72,6 +73,16 @@ describe("inbox display helpers", () => {
         }),
       ),
     ).toBe("Created MUL-1: migration");
+  });
+
+  it("highlights unopened action requests and suppresses expired, handled, and informational notices", () => {
+    const request = item({ type: "app_action_requested", details: { status: "pending" } });
+    expect(isInboxActionRequest(request)).toBe(true);
+    expect(isInboxActionRequest({ ...request, read: true })).toBe(false);
+    expect(isInboxActionRequest({ ...request, archived: true })).toBe(false);
+    expect(isInboxActionRequest({ ...request, details: { status: "approved" } })).toBe(false);
+    expect(isInboxActionRequest({ ...request, details: { status: "pending", expires_at: "2000-01-01T00:00:00Z" } })).toBe(false);
+    expect(isInboxActionRequest({ ...request, type: "app_action_result" })).toBe(false);
   });
 
   it("removes legacy quick-create created prefixes from list titles", () => {

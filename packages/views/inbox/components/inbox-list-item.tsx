@@ -10,6 +10,7 @@ import {
 } from "../../issues/components/issue-agent-activity-indicator";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
+import { WorkStatusIcon } from "../../common/work-status-icon";
 import { Archive, ArchiveRestore } from "@multica/ui/icons";
 import type { InboxItem } from "@multica/core/types";
 import type { InboxView } from "./inbox-view";
@@ -17,6 +18,7 @@ import { InboxDetailLabel, useTypeLabels } from "./inbox-detail-label";
 import {
   getInboxDisplayTitle,
   inboxIssueRef,
+  isInboxActionRequest,
   isQuotaNotice,
 } from "./inbox-display";
 import { useInboxContextMenu } from "./inbox-context-menu";
@@ -149,6 +151,9 @@ export function InboxListItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
+            {!isArchivedView && isInboxActionRequest(item) && (
+              <WorkStatusIcon status="action" label={typeLabels[item.type]} />
+            )}
             <AnimatePresence initial={false}>
               {showUnread && (
                 <motion.span

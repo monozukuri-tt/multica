@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
+
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, BarChart3, BookOpenText, Bot, MessageSquare, Monitor, Plug, Plus, User, UserPlus, Users } from "@multica/ui/icons";
@@ -240,7 +242,12 @@ function WorkingAgentRow({
       canChat={canChat}
       currentIssue={running === 1 ? issue : null}
       description={
-        running > 1 || !issueLabel ? t(($) => $.panels.team.running_tasks, { count: running }) : issueLabel
+        <span className="inline-flex max-w-full items-center gap-1">
+          <WorkStatusIcon status="running" className="size-3" />
+          <span className="truncate">
+            {running > 1 || !issueLabel ? t(($) => $.panels.team.running_tasks, { count: running }) : issueLabel}
+          </span>
+        </span>
       }
     />
   );
@@ -289,18 +296,20 @@ function WorkingSquadRow({
       label={squad.name}
       active={active}
       icon={
-        <span className="relative shrink-0">
-          <ActorAvatar
-            name={squad.name}
-            initials={squad.name.slice(0, 2).toUpperCase()}
-            avatarUrl={resolvePublicFileUrl(squad.avatar_url)}
-            isSquad
-            size="md"
-          />
-          <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-brand ring-2 ring-page-canvas" />
+        <ActorAvatar
+          name={squad.name}
+          initials={squad.name.slice(0, 2).toUpperCase()}
+          avatarUrl={resolvePublicFileUrl(squad.avatar_url)}
+          isSquad
+          size="md"
+        />
+      }
+      description={
+        <span className="inline-flex max-w-full items-center gap-1">
+          <WorkStatusIcon status="running" className="size-3" />
+          <span className="truncate">{description}</span>
         </span>
       }
-      description={description}
     />
   );
 }
@@ -457,7 +466,7 @@ export function TeamPanel() {
             agents={stuck}
             collapsed={needsAttentionCollapsed}
             onCollapsedChange={setNeedsAttentionCollapsed}
-            countClassName="text-warning"
+            countClassName={workStatusTone.action}
             renderAgent={(agent) => {
               const href = p.agentDetail(agent.id);
               return (
@@ -469,7 +478,8 @@ export function TeamPanel() {
                   canManage={canManageAgent(agent)}
                   canChat={canChatWith(agent)}
                   description={
-                    <span className="text-warning">
+                    <span className="inline-flex items-center gap-1 text-action-required">
+                      <WorkStatusIcon status="action" className="size-3" />
                       {t(($) => $.panels.team.stuck, { count: byAgent.get(agent.id)?.queuedCount ?? 0 })}
                     </span>
                   }

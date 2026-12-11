@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { History, Loader2 } from "@multica/ui/icons";
+import { History } from "@multica/ui/icons";
 import { useWorkspacePaths } from "@multica/core/paths";
 import type { ChatSession } from "@multica/core/types";
 import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
@@ -10,7 +10,8 @@ import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
 import { BOTTOM_BAR_ICON_ITEM_CLASS } from "../../layout/bottom-bar-styles";
 import { AppLink } from "../../navigation";
-import { chatActivity } from "./chat-bar-sessions";
+import { WorkStatusIcon } from "../../common/work-status-icon";
+import { chatActivity, type ChatWorkStatus } from "./chat-bar-sessions";
 import { useFormatTimeAgo } from "./use-format-time-ago";
 
 /** Recent chats only: the Chat page is the full history. */
@@ -48,11 +49,11 @@ export function groupChatHistory(
  */
 export function ChatBarHistory({
   sessions,
-  runningSessionIds,
+  workStatusBySession,
   onSelect,
 }: {
   sessions: ChatSession[];
-  runningSessionIds: ReadonlySet<string>;
+  workStatusBySession: ReadonlyMap<string, ChatWorkStatus>;
   onSelect: (session: ChatSession) => void;
 }) {
   const { t } = useT("chat");
@@ -100,7 +101,10 @@ export function ChatBarHistory({
                 {t(($) => $.bar.history_group[group])}
               </div>
               {inGroup.map((session) => {
-                const running = runningSessionIds.has(session.id);
+                const workStatus = workStatusBySession.get(session.id);
+                const stateLabel = workStatus === "running"
+                  ? t(($) => $.window.running)
+                  : workStatus === "waiting" ? t(($) => $.status_pill.stages.queued) : undefined;
                 return (
                   <button
                     key={session.id}
@@ -112,11 +116,11 @@ export function ChatBarHistory({
                     }}
                     className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-body outline-none transition-colors hover:bg-accent/60 focus-visible:bg-accent/60"
                   >
-                    <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center">
-                      {running ? (
-                        <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                    <span title={stateLabel} className="flex size-3.5 shrink-0 items-center justify-center">
+                      {workStatus ? (
+                        <WorkStatusIcon status={workStatus} label={stateLabel} />
                       ) : session.has_unread ? (
-                        <span className="size-1.5 rounded-full bg-brand" />
+                        <span aria-hidden className="size-1.5 rounded-full bg-brand" />
                       ) : null}
                     </span>
                     <span className={cn("min-w-0 flex-1 truncate", session.has_unread && "font-medium")}>

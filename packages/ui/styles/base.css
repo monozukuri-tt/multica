@@ -250,24 +250,6 @@
   }
 }
 
-/* Chat FAB: gentle color + border tint while a chat task is running.
- * Keeps the ring at the same thickness — only hue shifts towards brand
- * at half-cycle, no outer glow. */
-@keyframes chat-impulse {
-  0%, 100% {
-    color: var(--muted-foreground);
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-  }
-  50% {
-    color: var(--brand);
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 40%, transparent);
-  }
-}
-
-.animate-chat-impulse {
-  animation: chat-impulse 1.6s ease-in-out infinite;
-}
-
 /* ShimmerText keeps the base glyphs still and moves a masked highlight over
  * them. Counter-translate the copy so only the light moves, avoiding the
  * per-frame text repaint caused by animating a clipped background-position.
@@ -529,7 +511,6 @@ html[data-resizing] [data-right-sidebar-panel] {
   .multica-star-in,
   .multica-star-enter,
   .animate-onboarding-enter,
-  .animate-chat-impulse,
   .shimmer-text-window,
   .shimmer-text-copy,
   .animate-nav-progress-sweep {

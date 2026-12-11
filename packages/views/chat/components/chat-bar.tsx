@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "@multica/core/appearance";
-import { Loader2, X } from "@multica/ui/icons";
+import { X } from "@multica/ui/icons";
 import { UI_EASE_IN, UI_EASE_OUT, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { useChatStore } from "@multica/core/chat";
 import { chatSessionsOptions, pendingChatTasksOptions } from "@multica/core/chat/queries";
@@ -20,10 +20,11 @@ import {
 import { STAR_STROKE, starPath } from "@multica/ui/lib/multica-brand";
 import { cn } from "@multica/ui/lib/utils";
 import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
+import { WorkStatusIcon } from "../../common/work-status-icon";
 import { useT } from "../../i18n";
 import { BOTTOM_BAR_ITEM_CLASS } from "../../layout/bottom-bar-styles";
 import { ChatBarHistory } from "./chat-bar-history";
-import { chatActivity, selectChatBarSessions, type ChatBarSession } from "./chat-bar-sessions";
+import { chatActivity, selectChatBarSessions, type ChatBarSession, type ChatWorkStatus } from "./chat-bar-sessions";
 
 const EMPTY_SESSIONS: ChatSession[] = [];
 const STAR = starPath(STAR_STROKE);
@@ -72,8 +73,8 @@ function useMaxChips(ref: React.RefObject<HTMLElement | null>): number {
 function SessionMark({ item }: { item: ChatBarSession }) {
   return (
     <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center">
-      {item.running ? (
-        <Loader2 className="animate-spin" />
+      {item.workStatus ? (
+        <WorkStatusIcon status={item.workStatus} />
       ) : (
         <span
           className={cn("size-1.5 rounded-full", item.unread ? "bg-brand" : "bg-faint-foreground")}
@@ -186,8 +187,10 @@ export function ChatBar() {
   // Per-chat running state needs the task list, not the boolean the launcher
   // reads. It is refetched on task lifecycle events only, never per message.
   const { data: pending } = useQuery(pendingChatTasksOptions(wsId));
-  const runningSessionIds = useMemo(
-    () => new Set((pending?.tasks ?? []).map((task) => task.chat_session_id)),
+  const workStatusBySession = useMemo(
+    () => new Map<string, ChatWorkStatus>((pending?.tasks ?? []).map((task) => [
+      task.chat_session_id, task.status === "running" ? "running" : "waiting",
+    ])),
     [pending],
   );
 
@@ -200,8 +203,8 @@ export function ChatBar() {
 
   const { visible, overflow } = useMemo(
     () =>
-      selectChatBarSessions({ sessions, runningSessionIds, openSessionId, kept, dismissed, maxVisible }),
-    [sessions, runningSessionIds, openSessionId, kept, dismissed, maxVisible],
+      selectChatBarSessions({ sessions, workStatusBySession, openSessionId, kept, dismissed, maxVisible }),
+    [sessions, workStatusBySession, openSessionId, kept, dismissed, maxVisible],
   );
   const openOnChip = visible.some((item) => item.open);
   const askPressed = isOpen && !openOnChip;
@@ -233,7 +236,9 @@ export function ChatBar() {
 
   const titleOf = (session: ChatSession) => session.title || t(($) => $.window.untitled);
   const stateOf = (item: ChatBarSession) =>
-    item.running ? t(($) => $.window.running) : item.unread ? t(($) => $.window.unread) : null;
+    item.workStatus === "running" ? t(($) => $.window.running)
+      : item.workStatus === "waiting" ? t(($) => $.status_pill.stages.queued)
+        : item.unread ? t(($) => $.window.unread) : null;
 
   const askLabel = t(($) => $.fab.default);
 
@@ -298,7 +303,7 @@ export function ChatBar() {
           {askLabel}
         </button>
       </TooltipHint>
-      <ChatBarHistory sessions={sessions} runningSessionIds={runningSessionIds} onSelect={openSession} />
+      <ChatBarHistory sessions={sessions} workStatusBySession={workStatusBySession} onSelect={openSession} />
     </div>
   );
 }

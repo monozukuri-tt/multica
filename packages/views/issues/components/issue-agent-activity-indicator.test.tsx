@@ -185,6 +185,14 @@ describe("IssueAgentActivityIndicator", () => {
     expect(screen.getByText("Working", { ignore: '[aria-hidden="true"] *' })).not.toBeNull();
   });
 
+  it("keeps a paused wakeup visible while an agent is running", () => {
+    mockState.paused = [{ issue_id: "issue-1" }];
+    const { container } = render(<IssueAgentActivityIndicator issueId="issue-1" hoverCard={false} />);
+
+    expect(screen.getByRole("img", { name: en.wakeups.wait.paused })).toHaveClass("icon-circle-alert");
+    expect(container.querySelector("svg.icon-activity")).toBeInTheDocument();
+  });
+
   it("renders nothing when no agent is on the issue", () => {
     mockState.snapshot = [];
     const { container } = render(

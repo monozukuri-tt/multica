@@ -27,6 +27,7 @@ import { useIssueActions } from "../../issues/actions/use-issue-actions";
 import { type IssueAgentState, useIssueAgentState } from "../../issues/surface/use-issue-agent-state";
 import { useStatusLabel } from "../../issues/utils/status-label";
 import { DeferredPopup } from "../../common/deferred-popup";
+import { WorkStatusIcon } from "../../common/work-status-icon";
 import { useT, useTimeAgo } from "../../i18n";
 import { PANEL_ROW_CLASS, panelRowAnchor, panelRowStateClass, usePanelDisclosureSettled } from "../panel-nav";
 
@@ -455,7 +456,14 @@ export { type IssueAgentState, useIssueAgentState };
 export function IssueAgentBadge({ agents }: { agents: NonNullable<IssueAgentState> }) {
   const { t } = useT("issues");
   return (
-    <>
+    <span className="inline-flex shrink-0 items-center gap-1">
+      <WorkStatusIcon
+        status={agents.running ? "running" : "waiting"}
+        label={agents.running
+          ? t(($) => $.agent_activity.status_running)
+          : t(($) => $.agent_activity.status_queued)}
+        className="size-3"
+      />
       <AgentAvatarStack
         agentIds={agents.agentIds}
         actors={agents.actors}
@@ -463,12 +471,7 @@ export function IssueAgentBadge({ agents }: { agents: NonNullable<IssueAgentStat
         max={2}
         opacity={agents.running ? "full" : "half"}
       />
-      <span className="sr-only">
-        {agents.running
-          ? t(($) => $.agent_activity.status_running)
-          : t(($) => $.agent_activity.status_queued)}
-      </span>
-    </>
+    </span>
   );
 }
 

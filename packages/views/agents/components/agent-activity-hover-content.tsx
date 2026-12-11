@@ -2,16 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Bell } from "@multica/ui/icons";
-import { useQuery } from "@tanstack/react-query";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { ActorAvatar as ActorAvatarBase } from "@multica/ui/components/common/actor-avatar";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { useWorkspaceId } from "@multica/core/hooks";
-import { runtimeListOptions } from "@multica/core/runtimes/queries";
-import { agentListOptions } from "@multica/core/workspace/queries";
-import { deriveAgentPresenceDetail } from "@multica/core/agents/derive-presence";
 import type { AgentTask, Issue } from "@multica/core/types";
 import { groupExecutionTasksByActor } from "../../issues/surface/execution-actors";
-import { workloadConfig } from "../presence";
 import { useT } from "../../i18n";
 
 interface AgentActivityHoverContentProps {
@@ -36,67 +31,18 @@ function useActivityNow(): number {
   return now;
 }
 
-/**
- * O(1) agent + runtime lookups so each task row resolves without an N×M
- * scan. Cheap — agents/runtimes count in tens at most.
- */
-function useActivityLookups() {
-  const wsId = useWorkspaceId();
-  const { data: agents = [] } = useQuery(agentListOptions(wsId));
-  const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
-  const agentById = new Map(agents.map((a) => [a.id, a] as const));
-  const runtimeById = new Map(runtimes.map((r) => [r.id, r] as const));
-  return { agentById, runtimeById };
-}
-
-type ActivityLookups = ReturnType<typeof useActivityLookups>;
-
-/**
- * One task row: agent avatar, name, status dot, status label, duration.
- *
- * Status colour follows the workspace's existing composition rule:
- *   - running                       → brand (text-brand)
- *   - queued, runtime online        → muted gray (transient race)
- *   - queued, runtime offline/etc.  → warning amber (genuine stuck)
- * — same rule as agent-presence-indicator.tsx so users see a single,
- * consistent language for "agent is in trouble" vs "just enqueued".
- */
 function AgentActivityTaskRow({
   task,
   now,
-  agentById,
-  runtimeById,
 }: {
   task: AgentTask;
   now: number;
-} & ActivityLookups) {
+}) {
   const { t } = useT("issues");
   const { getActorName, getActorInitials, getActorAvatarUrl } = useActorName();
 
-  const agent = agentById.get(task.agent_id);
-  const runtime = runtimeFrom(agent?.runtime_id, runtimeById);
-  const availability = agent
-    ? deriveAgentPresenceDetail({ agent, runtime, tasks: [], now })
-        .availability
-    : "offline";
   const isRunning = task.status === "running";
-  // queued/dispatched both read as "queued" in the user-facing copy —
-  // `dispatched` is the daemon-acked sub-state of queued and not
-  // user-meaningful here.
-  const wl = isRunning ? workloadConfig.working : workloadConfig.queued;
-  // queued + online → muted gray (transient race, no warning);
-  // queued + offline/unstable → keep warning amber from workloadConfig.
-  // Mirrors agent-presence-indicator.tsx.
-  const dotClass = isRunning
-    ? "bg-brand"
-    : availability === "online"
-      ? "bg-muted-foreground/40"
-      : "bg-warning";
-  const labelClass = isRunning
-    ? wl.textClass
-    : availability === "online"
-      ? "text-muted-foreground"
-      : wl.textClass;
+  const workStatus = isRunning ? "running" : "waiting";
   const startedFrom = isRunning
     ? (task.started_at ?? task.dispatched_at ?? task.created_at)
     : task.created_at;
@@ -115,8 +61,8 @@ function AgentActivityTaskRow({
       </span>
       {task.wakeup_id && <Bell className="size-3 shrink-0 text-muted-foreground" aria-label={t(($) => $.wakeups.triggered_by_wakeup)} />}
       <span className="flex shrink-0 items-center gap-1.5">
-        <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
-        <span className={labelClass}>
+        <WorkStatusIcon status={workStatus} className="size-3" />
+        <span className={workStatusTone[workStatus]}>
           {isRunning
             ? t(($) => $.agent_activity.status_running)
             : t(($) => $.agent_activity.status_queued)}
@@ -141,7 +87,6 @@ export function AgentActivityHoverContent({
 }: AgentActivityHoverContentProps) {
   const { t } = useT("issues");
   const now = useActivityNow();
-  const { agentById, runtimeById } = useActivityLookups();
   const { getActorName, getActorInitials, getActorAvatarUrl, hasActor } =
     useActorName();
   const isKnownSquad = hasActor
@@ -187,8 +132,6 @@ export function AgentActivityHoverContent({
                       key={task.id}
                       task={task}
                       now={now}
-                      agentById={agentById}
-                      runtimeById={runtimeById}
                     />
                   ))}
                 </div>
@@ -200,8 +143,6 @@ export function AgentActivityHoverContent({
                     key={task.id}
                     task={task}
                     now={now}
-                    agentById={agentById}
-                    runtimeById={runtimeById}
                   />
                 ))}
               </div>
@@ -215,8 +156,6 @@ export function AgentActivityHoverContent({
               key={task.id}
               task={task}
               now={now}
-              agentById={agentById}
-              runtimeById={runtimeById}
             />
           ))}
         </div>
@@ -258,7 +197,6 @@ export function WorkspaceAgentActivityHoverContent({
 }: WorkspaceAgentActivityHoverContentProps) {
   const { t } = useT("issues");
   const now = useActivityNow();
-  const { agentById, runtimeById } = useActivityLookups();
 
   if (issues.length === 0) {
     return (
@@ -290,8 +228,6 @@ export function WorkspaceAgentActivityHoverContent({
                   key={task.id}
                   task={task}
                   now={now}
-                  agentById={agentById}
-                  runtimeById={runtimeById}
                 />
               ))}
             </div>
@@ -300,14 +236,6 @@ export function WorkspaceAgentActivityHoverContent({
       </div>
     </div>
   );
-}
-
-function runtimeFrom<T extends { id: string }>(
-  id: string | undefined,
-  byId: Map<string, T>,
-): T | null {
-  if (!id) return null;
-  return byId.get(id) ?? null;
 }
 
 // Compact `2m 14s` / `45s` / `1h 03m` duration since the given ISO string.

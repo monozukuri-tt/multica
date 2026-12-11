@@ -23,7 +23,8 @@ import { useCustomPricingStore } from "@multica/core/runtimes/custom-pricing-sto
 import { ActorAvatar } from "../../common/actor-avatar";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import { TranscriptButton } from "../../common/task-transcript";
-import { cancellationActorLabel, cancelReasonLabel, failureReasonLabel } from "../../agents/components/tabs/task-failure";
+import { cancellationActorLabel, cancelReasonLabel, failureNeedsAction, failureReasonLabel } from "../../agents/components/tabs/task-failure";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { Segmented } from "../../dashboard/components/dashboard-shared";
 import { formatDuration } from "../../dashboard/utils";
 import { useLocale, useT } from "../../i18n";
@@ -947,9 +948,14 @@ function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; 
         </span>
         <span className={cn(COL.status, "flex items-center gap-1")} title={reason ?? statusLabel}>
           {run.active ? (
-            <span className="flex items-center gap-1 text-info">
-              <span className="size-1.5 rounded-full bg-info" />
+            <span className={cn("flex items-center gap-1", workStatusTone[task.status === "running" ? "running" : "waiting"])}>
+              <WorkStatusIcon status={task.status === "running" ? "running" : "waiting"} className="size-3" />
               {statusLabel}
+            </span>
+          ) : failureNeedsAction(task) ? (
+            <span className={cn("flex min-w-0 items-center gap-1", workStatusTone.action)}>
+              <WorkStatusIcon status="action" />
+              <span className="truncate">{statusLabel}</span>
             </span>
           ) : task.status === "failed" ? (
             <span className="flex min-w-0 items-center gap-1 text-destructive">
@@ -1058,11 +1064,9 @@ function RunDetails({ id, run, reason }: { id: string; run: TimelineRun; reason:
     ? { input: usage.input, output: usage.output, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite }
     : { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   const statusTone =
-    run.task.status === "failed"
-      ? "text-destructive"
-      : run.active
-        ? "text-info"
-        : undefined;
+    failureNeedsAction(run.task) ? workStatusTone.action
+      : run.task.status === "failed" ? "text-destructive"
+        : run.active ? workStatusTone[run.task.status === "running" ? "running" : "waiting"] : undefined;
 
   return (
     <div id={id} className="grid grid-cols-1 gap-x-8 gap-y-4 px-3 pt-2 pb-4 pl-[4.5rem] text-caption md:grid-cols-[minmax(0,1fr)_16rem]">

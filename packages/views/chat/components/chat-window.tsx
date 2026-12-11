@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { Minus, Maximize2, Minimize2, ChevronDown, Plus, Check, Archive, Pencil, Loader2, Square, X } from "@multica/ui/icons";
+import { Minus, Maximize2, Minimize2, ChevronDown, Plus, Check, Archive, Pencil, Square, X } from "@multica/ui/icons";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { Button } from "@multica/ui/components/ui/button";
 import { UI_EASE_IN, UI_EASE_OUT, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { cn } from "@multica/ui/lib/utils";
@@ -742,9 +743,10 @@ function SessionDropdown({
   // Header state split:
   // - inside the trigger: the current chat's own live state
   // - beside the trigger: aggregate activity from other chats
-  const currentSessionRunning = activeSessionId ? inFlightSessionIds.has(activeSessionId) : false;
+  const currentTask = activeSessionId ? pendingTaskBySessionId.get(activeSessionId) : undefined;
+  const currentWorkStatus = currentTask?.status === "running" ? "running" : "waiting";
   const otherRunningCount = sessions.filter(
-    (s) => s.id !== activeSessionId && inFlightSessionIds.has(s.id),
+    (s) => s.id !== activeSessionId && pendingTaskBySessionId.get(s.id)?.status === "running",
   ).length;
   const otherUnreadCount = sessions.filter(
     (s) => s.id !== activeSessionId && s.has_unread,
@@ -817,15 +819,18 @@ function SessionDropdown({
     const isCurrent = session.id === activeSessionId;
     const agent = agentById.get(session.agent_id) ?? null;
     const pendingTask = pendingTaskBySessionId.get(session.id);
-    const isRunning = !!pendingTask;
+    const inFlight = !!pendingTask;
+    const workStatus = pendingTask?.status === "running" ? "running" : "waiting";
     const showCompleted = completedFlashIds.has(session.id) && !isCurrent;
     const showUnread = session.has_unread && !isCurrent;
     const isRenaming = renamingId === session.id;
     const isConfirmingStop = confirmingStopId === session.id && !!pendingTask;
     const isConfirmingAction = isConfirmingStop;
     const titleText = session.title?.trim() || t(($) => $.window.untitled);
-    const trailingStatus = isRunning
-      ? t(($) => $.session_history.row_subtitle.working)
+    const trailingStatus = inFlight
+      ? workStatus === "running"
+        ? t(($) => $.session_history.row_subtitle.working)
+        : t(($) => $.status_pill.stages.queued)
       : showCompleted
         ? t(($) => $.session_history.row_subtitle.completed)
         : showUnread
@@ -834,7 +839,7 @@ function SessionDropdown({
 
     // One list drives both action surfaces — the compact menu without hover
     // and the hover strip with it — so they cannot drift.
-    const rowActions: SessionRowAction[] = isRunning
+    const rowActions: SessionRowAction[] = inFlight
       ? [
           {
             key: "stop",
@@ -904,7 +909,7 @@ function SessionDropdown({
             </div>
           ) : (
             <div
-              className={cn("truncate text-body", (showUnread || showCompleted) && !isRunning && "font-medium")}
+              className={cn("truncate text-body", (showUnread || showCompleted) && !inFlight && "font-medium")}
               style={{
                 maskImage: "linear-gradient(to right, black calc(100% - 18px), transparent)",
                 WebkitMaskImage: "linear-gradient(to right, black calc(100% - 18px), transparent)",
@@ -955,16 +960,16 @@ function SessionDropdown({
           ) : (
             <div className="flex shrink-0 items-center">
               <div className="flex h-7 items-center justify-end gap-1.5 text-caption text-muted-foreground [@media(hover:hover)]:group-hover/history-row:hidden [@media(hover:hover)]:group-focus-within/history-row:hidden">
-                {isRunning && <Loader2 className="size-3 animate-spin" />}
-                {showCompleted && !isRunning && <Check className="size-3 text-emerald-500" />}
-                {showUnread && !isRunning && !showCompleted && (
+                {inFlight && <WorkStatusIcon status={workStatus} className="size-3" />}
+                {showCompleted && !inFlight && <Check className="size-3 text-success" />}
+                {showUnread && !inFlight && !showCompleted && (
                   <span
                     aria-label={t(($) => $.window.unread)}
                     title={t(($) => $.window.unread)}
                     className="size-1.5 rounded-full bg-brand"
                   />
                 )}
-                <span className={cn("truncate", (showUnread || showCompleted || isRunning) && "font-medium text-foreground")}>{trailingStatus}</span>
+                <span className={cn("truncate", inFlight ? workStatusTone[workStatus] : (showUnread || showCompleted) && "font-medium text-foreground")}>{trailingStatus}</span>
               </div>
               {/* Touch has no hover: without it the status above stays put and
                   these same actions move into the row's compact menu. */}
@@ -1023,10 +1028,11 @@ function SessionDropdown({
               />
             )}
             <span className="min-w-0 truncate text-body font-medium">{title}</span>
-            {currentSessionRunning && (
-              <Loader2
-                aria-label={t(($) => $.session_history.row_subtitle.working)}
-                className="size-3 shrink-0 animate-spin text-muted-foreground"
+            {currentTask && (
+              <WorkStatusIcon
+                status={currentWorkStatus}
+                label={currentWorkStatus === "running" ? t(($) => $.session_history.row_subtitle.working) : t(($) => $.status_pill.stages.queued)}
+                className="size-3"
               />
             )}
             <ChevronDown className="size-3 text-muted-foreground shrink-0" />
@@ -1035,9 +1041,9 @@ function SessionDropdown({
             <span
               aria-label={t(($) => $.window.another_running)}
               title={t(($) => $.window.another_running)}
-              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-caption font-medium text-muted-foreground"
+              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-caption font-medium text-info"
             >
-              <Loader2 className="size-3 animate-spin" />
+              <WorkStatusIcon status="running" className="size-3" />
               {otherRunningCount > 1 && <span>{otherRunningCount}</span>}
             </span>
           ) : otherUnreadCount > 0 ? (

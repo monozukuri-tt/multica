@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkStatusIcon } from "../../common/work-status-icon";
+
 import { memo, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -233,6 +235,7 @@ function ActiveChip({
           />
         }
       >
+        <WorkStatusIcon status={anyRunning ? "running" : "waiting"} className="size-3" />
         <AgentAvatarStack
           agentIds={agentIds}
           actors={actors}

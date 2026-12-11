@@ -23,7 +23,7 @@ import { ActorAvatar } from "../../common/actor-avatar";
 import { AgentAvatarStack } from "../../agents/components/agent-avatar-stack";
 import { formatDuration } from "../../agents/components/agent-activity-hover-content";
 import { TranscriptButton } from "../../common/task-transcript";
-import { cancellationActorLabel, cancelReasonLabel, failureReasonLabel } from "../../agents/components/tabs/task-failure";
+import { cancellationActorLabel, cancelReasonLabel, failureNeedsAction, failureReasonLabel } from "../../agents/components/tabs/task-failure";
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "./issue-sidebar-section";
 import { useT } from "../../i18n";
 import { compareActiveIssueTasks } from "./active-task-order";
@@ -39,6 +39,7 @@ import { IssueRunsDialog } from "./issue-runs-dialog";
 import { buildRunTimeline } from "./issue-run-timeline";
 import { canRetryRun, RetryRunButton } from "./retry-run-button";
 import { TaskStatusIcon } from "./task-status-icon";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 import { useFormatSpend, useStatusLabel, useTriggerText } from "./task-run-labels";
 import { WakeupRunLabel } from "./wakeup-source-chip";
 
@@ -157,10 +158,13 @@ export function ExecutionLogSection({
   const hiddenCount = pastTasks.length - latest.length;
   const openRuns = () => setRunsOpen(true);
   // Open, the active rows speak for themselves; collapsed, the header says it.
+  const workStatus = activeTasks.some((task) => task.status === "running") ? "running" : "waiting";
   const status = !open && activeTasks.length > 0 ? (
-    <span className="inline-flex shrink-0 items-center gap-1 text-caption text-info tabular-nums">
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-info motion-safe:animate-pulse" />
-      {t(($) => $.runs_timeline.count_active, { count: activeTasks.length })}
+    <span className={cn("inline-flex shrink-0 items-center gap-1 text-caption tabular-nums", workStatusTone[workStatus])}>
+      <WorkStatusIcon status={workStatus} className="size-3" />
+      {workStatus === "running"
+        ? t(($) => $.runs_timeline.count_active, { count: activeTasks.length })
+        : t(($) => $.execution_log.queued_count, { count: activeTasks.length })}
     </span>
   ) : timeline.pricedCount > 0 ? (
     <span data-testid="execution-log-spend" title={t(($) => $.runs_timeline.stat_spent)} className="shrink-0 text-caption text-muted-foreground tabular-nums">
@@ -321,13 +325,11 @@ export function IssueRunsTotal({
 // ─── Row visual config ─────────────────────────────────────────────────────
 
 const STATUS_TONE: Record<AgentTask["status"], string> = {
-  queued: "text-warning",
-  deferred: "text-warning",
-  dispatched: "text-warning",
-  // Same tone as queued/dispatched — visually "stopped" so users see the
-  // task is parked, but distinguished by the status label.
-  waiting_local_directory: "text-warning",
-  running: "text-info",
+  queued: workStatusTone.waiting,
+  deferred: workStatusTone.waiting,
+  dispatched: workStatusTone.waiting,
+  waiting_local_directory: workStatusTone.waiting,
+  running: workStatusTone.running,
   completed: "text-success",
   failed: "text-destructive",
   cancelled: "text-muted-foreground",
@@ -428,6 +430,7 @@ export function ActiveTaskRow({
         </>
       )}
       <RowStatus title={label}>
+        <WorkStatusIcon status={task.status === "running" ? "running" : "waiting"} className="size-3" />
         {task.status === "running" ? (
           <>
             <span className="text-info tabular-nums">{elapsed}</span>
@@ -508,7 +511,8 @@ function QueuedTasksGroup({ tasks, issueId, showIssue }: { tasks: AgentTask[]; i
         <span className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
           {agentIds.map((id) => getActorName("agent", id)).join(", ")}
         </span>
-        <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap text-caption text-warning">
+        <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap text-caption text-muted-foreground">
+          <WorkStatusIcon status="waiting" className="size-3" />
           {t(($) => $.execution_log.queued_count, { count: tasks.length })}
           <ChevronRight aria-hidden="true" className={cn("size-3 text-faint-foreground transition-transform motion-reduce:transition-none", expanded && "rotate-90")} />
         </span>
@@ -529,6 +533,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
   const label = useStatusLabel(task.status);
   const trigger = useTriggerText(task);
   const time = task.completed_at ? timeAgo(task.completed_at) : "—";
+  const needsAction = failureNeedsAction(task);
   // A failed run always explains itself. A cancelled one only when the SERVER
   // cancelled it for a persisted reason (worktree claim gate, preserved-work
   // delivery). Actor provenance is rendered independently below.
@@ -581,7 +586,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
           )}
           <TaskCommentCoverage task={task} />
           <RowStatus title={statusTitle} wrap={!!usage?.credits.size}>
-            <TaskStatusIcon status={task.status} />
+            {needsAction ? <WorkStatusIcon status="action" /> : <TaskStatusIcon status={task.status} />}
             <span className="sr-only">{[label, time].filter(Boolean).join(" · ")}</span>
             {usage ? (
               <span className="tabular-nums">{formatSpend(usage)}</span>
@@ -602,7 +607,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
                 <span className="text-faint-foreground"> · </span>
               </>
             )}
-            <span className={task.status === "failed" ? "text-destructive" : undefined}>{reason}</span>
+            <span className={needsAction ? workStatusTone.action : task.status === "failed" ? "text-destructive" : undefined}>{reason}</span>
           </p>
         )}
       </div>

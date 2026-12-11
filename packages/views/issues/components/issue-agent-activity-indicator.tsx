@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useMemo, useState } from "react";
-import { Bell, Clock3, TriangleAlert } from "@multica/ui/icons";
+import { Bell } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { ShimmerText } from "@multica/ui/components/common/shimmer-text";
 import {
@@ -22,6 +22,7 @@ import { selectIssueTasks, type IssueTaskGroups } from "../surface/activity";
 import { groupExecutionTasksByActor } from "../surface/execution-actors";
 import { useT } from "../../i18n";
 import { useWakeupText } from "./wakeup-presentation";
+import { WorkStatusIcon, workStatusTone } from "../../common/work-status-icon";
 
 const EMPTY_GROUPS: IssueTaskGroups = { running: [], queued: [] };
 
@@ -157,12 +158,11 @@ export const IssueAgentActivityIndicator = memo(
     const wakeupTriggered = hoverTasks.some((task) => !!task.wakeup_id);
     if (!hasTasks && !wakeupCount && !paused) return null;
     const isRunning = opacity === "full";
-    // One sentence of what the issue waits for; a paused rule speaks up only
-    // when nothing else is waiting, because it needs someone to look.
+    const pausedLabel = t(($) => $.wakeups.wait.paused);
     const waitingLabel = wakeups[0]
       ? text.waiting(wakeups[0])
       : paused
-        ? t(($) => $.wakeups.wait.paused)
+        ? pausedLabel
         : "";
     const label = hasTasks
       ? isRunning
@@ -179,9 +179,10 @@ export const IssueAgentActivityIndicator = memo(
           opacity={opacity}
           max={3}
         />
+        <WorkStatusIcon status={isRunning ? "running" : "waiting"} className="size-3" />
         <ShimmerText
           active={isRunning}
-          className="text-micro text-muted-foreground"
+          className={cn("text-micro", workStatusTone[isRunning ? "running" : "waiting"], isRunning && "[--shimmer-text-base:var(--info)]")}
         >
           {isRunning
             ? t(($) => $.agent_activity.status_running)
@@ -198,21 +199,15 @@ export const IssueAgentActivityIndicator = memo(
             className="inline-flex items-center gap-1 text-micro tabular-nums text-muted-foreground"
             title={t(($) => $.wakeups.upcoming, { count: wakeupCount })}
           >
-            {!wakeupTriggered && <Bell className="size-3" aria-hidden="true" />}
+            {!wakeupTriggered && <WorkStatusIcon status="waiting" className="size-3" />}
             +{wakeupCount}
           </span>
         )}
       </>
     ) : (
       <>
-        {!wakeups[0] ? (
-          <TriangleAlert className="size-3 text-destructive" aria-hidden="true" />
-        ) : wakeups[0].kind === "event" ? (
-          <Bell className="size-3 text-muted-foreground" aria-hidden="true" />
-        ) : (
-          <Clock3 className="size-3 text-muted-foreground" aria-hidden="true" />
-        )}
-        <span className={cn("max-w-36 truncate text-micro", wakeups[0] ? "text-muted-foreground" : "text-destructive")}>
+        <WorkStatusIcon status={wakeups[0] ? "waiting" : "action"} className="size-3" />
+        <span className={cn("max-w-36 truncate text-micro", workStatusTone[wakeups[0] ? "waiting" : "action"])}>
           {waitingLabel}
         </span>
         {wakeupCount > 1 && (
@@ -222,10 +217,15 @@ export const IssueAgentActivityIndicator = memo(
         )}
       </>
     );
+    const pausedBadge = paused && (hasTasks || wakeupCount > 0) && (
+      <span title={pausedLabel}>
+        <WorkStatusIcon status="action" label={pausedLabel} className="size-3" />
+      </span>
+    );
 
     if (!hoverCard) {
       return (
-        <span className="inline-flex shrink-0 items-center gap-1">{badge}</span>
+        <span className="inline-flex shrink-0 items-center gap-1">{pausedBadge}{badge}</span>
       );
     }
 
@@ -237,20 +237,22 @@ export const IssueAgentActivityIndicator = memo(
           render={
             <span
               tabIndex={0}
-              aria-label={`${label}${wakeupTriggered ? ` · ${t(($) => $.wakeups.triggered_by_wakeup)}` : ""}${wakeupCount ? ` · ${t(($) => $.wakeups.upcoming, { count: wakeupCount })}` : ""}`}
+              aria-label={`${pausedBadge ? `${pausedLabel} · ` : ""}${label}${wakeupTriggered ? ` · ${t(($) => $.wakeups.triggered_by_wakeup)}` : ""}${wakeupCount ? ` · ${t(($) => $.wakeups.upcoming, { count: wakeupCount })}` : ""}`}
               onFocus={() => setOpen(true)}
               onBlur={() => setOpen(false)}
               className="inline-flex shrink-0 items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
             />
           }
         >
+          {pausedBadge}
           {badge}
         </HoverCardTrigger>
         <HoverCardContent align="end" className="w-72">
           {hasTasks && <AgentActivityHoverContent tasks={hoverTasks} />}
-          {paused && !wakeupCount && (
-            <p className={cn("text-caption text-destructive", hasTasks && "mt-2 border-t border-border pt-2")}>
-              {t(($) => $.wakeups.wait.paused)}
+          {paused && (
+            <p className={cn("flex items-center gap-1 text-caption", workStatusTone.action, hasTasks && "mt-2 border-t border-border pt-2")}>
+              <WorkStatusIcon status="action" />
+              {pausedLabel}
             </p>
           )}
           {wakeupCount > 0 && (

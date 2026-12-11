@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Clock3, Hourglass, ListChecks, RefreshCw, TriangleAlert } from "@multica/ui/icons";
+import { Bell, Clock3, Hourglass, ListChecks, RefreshCw } from "@multica/ui/icons";
+import { WorkStatusIcon } from "../../common/work-status-icon";
 import type { TimelineEntry, WakeupCondition, WakeupPreview } from "@multica/core/types";
 import { useT } from "../../i18n";
 import type { useWakeupText } from "./wakeup-presentation";
@@ -192,7 +193,7 @@ export function WakeupActivityIcon({ entry }: { entry: TimelineEntry }) {
     case "wakeup_timed_out":
       return <Hourglass className={className} aria-hidden="true" />;
     case "wakeup_paused":
-      return <TriangleAlert className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />;
+      return <WorkStatusIcon status="action" className="size-4" />;
     case "wakeup_checkin":
       return <RefreshCw className={className} aria-hidden="true" />;
   }
